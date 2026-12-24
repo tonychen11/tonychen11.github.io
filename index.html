@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tony Chen — Software Engineer &amp; Pianist</title>
+  <meta
+    name="description"
+    content="Personal home of Tony Chen — Senior Software Engineer in Toronto, pianist featured on Doc Season 3, and creator behind @thebowandkey."
+  />
+  <meta property="og:title" content="Tony Chen — Software Engineer &amp; Pianist" />
+  <meta
+    property="og:description"
+    content="Press a note to explore: systems at scale, creative builds, and life at the piano."
+  />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+
+<body>
+  <!-- Sticky Top Acoustic Console -->
+  <header class="top-bar">
+    <div class="container top-bar-inner">
+      <a href="#top" class="brand-mark" id="brand-home-link">
+        <span class="brand-name">Tony Chen</span>
+        <span class="brand-sub">TORONTO · OP. 2026</span>
+      </a>
+
+      <div class="acoustic-readout" id="acoustic-readout" aria-live="polite">
+        <span class="readout-wave" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </span>
+        <span id="readout-text">A4 · 440.0 Hz · Ready</span>
+      </div>
+
+      <div class="console-controls" role="toolbar" aria-label="Piano sound and stage controls">
+        <button
+          type="button"
+          class="ctrl-btn"
+          id="btn-voicing"
+          aria-pressed="false"
+          title="Switch between Concert Grand and intimate Felt Piano (or press G# / Y)"
+        >
+          <span class="ctrl-dot"></span>
+          <span id="voicing-label">Grand</span>
+        </button>
+
+        <button
+          type="button"
+          class="ctrl-btn"
+          id="btn-sustain"
+          aria-pressed="true"
+          title="Toggle damper sustain pedal (or press D# / E)"
+        >
+          <span>Sustain</span>
+        </button>
+
+        <button
+          type="button"
+          class="ctrl-btn"
+          id="btn-theme"
+          aria-pressed="false"
+          title="Toggle Steinway Night and Ivory Score lighting (or press C# / W)"
+        >
+          <span id="theme-label">Night</span>
+        </button>
+
+        <button
+          type="button"
+          class="ctrl-btn"
+          id="btn-mute"
+          aria-pressed="true"
+          title="Toggle piano audio"
+        >
+          <span id="mute-label">Sound On</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero + Playable Grand Octave -->
+    <section class="hero" aria-label="Interactive Piano Navigation">
+      <div class="container">
+        <div class="hero-header">
+          <p class="hero-eyebrow">Senior Software Engineer &amp; Pianist</p>
+          <h1 class="hero-title">
+            Building resilient systems by day.<br />
+            <em>Living between the notes</em> after hours.
+          </h1>
+          <p class="hero-lead">
+            Strike a key—or tap <strong>A–K</strong> on your keyboard—to play the octave and step into each movement.
+          </p>
+        </div>
+
+        <div class="grand-octave-shell" id="grand-octave">
+          <!-- Sympathetic Vibrating Strings Canvas -->
+          <div class="strings-deck">
+            <canvas id="strings-canvas" aria-hidden="true"></canvas>
+            <div class="fallboard-plate">
+              <span>C4 — C5 · CONCERT PITCH</span>
+              <span class="fallboard-brand">TONY CHEN</span>
+              <span id="chord-detector">STRIKE A NOTE OR CHORD</span>
+            </div>
+          </div>
+
+          <!-- Signature Crimson Fallboard Felt -->
+          <div class="crimson-felt" aria-hidden="true"></div>
+
+          <!-- Playable Octave (8 White Keys + 5 Black Keys) -->
+          <div class="keyboard-bed" role="group" aria-label="Playable Piano Octave">
+            <div class="white-keys">
+              <button
+                type="button"
+                class="piano-key white-key"
+                id="key-C4"
+                data-note="C4"
+                data-freq="261.63"
+                data-key="a"
+                data-target="#overture"
+                data-string="0"
+              >
+                <span class="key-shortcut">A</span>
+                <span class="key-section-label">Overture</span>
+                <span class="key-note-name">C4</span>
+              </button>
+
+              <button
+                type="button"
+                class="piano-key white-key"
+                id="key-D4"
+                data-note="D4"
+                data-freq="293.66"
+                data-key="s"
+                data-target="#stage"
+                data-string="2"
+              >
+                <span class="key-shortcut">S</span>
+                <span class="key-section-label">Stage</span>
+                <span class="key-note-name">D4</span>
+              </button>
+
+              <button
+                type="button"
+                class="piano-key white-key"
+                id="key-E4"
+                data-note="E4"
+                data-freq="329.63"
+                data-key="d"
+                data-target="#systems"
+                data-string="4"
+              >
+                <span class="key-shortcut">D</span>
+                <span class="key-section-label">Systems</span>
+                <span class="key-note-name">E4</span>
+              </button>
+
+              <button
+                type="button"
+                class="piano-key white-key"
+                id="key-F4"
+                data-note="F4"
+                data-freq="349.23"
+                data-key="f"
+                data-target="#builds"
+                data-string="5"
+              >
+                <span class="key-shortcut">F</span>
+                <span class="key-section-label">Builds</span>
+                <span class="key-note-name">F4</span>
+              </button>
+
+              <button
+                type="button"
+                class="piano-key white-key"
+                id="key-G4"
+                data-note="G4"
+                data-freq="392.00"
+                data-key="g"
+                data-target="#roots"
+                data-string="7"
+              >
+                <span class="key-shortcut">G</span>
+                <span class="key-section-label">Roots</span>
+                <span class="key-note-name">G4</span>
+              </button>
+
+              <button
+                type="button"
+                class="piano-key white-key"
+                id="key-A4"
+                data-note="A4"
+                data-freq="440.00"
+                data-key="h"
+                data-action="motif-cycle"
+                data-string="9"
+              >
+                <span class="key-shortcut">H</span>
+                <span class="key-section-label">Perform</span>
+                <span class="key-note-name">A4</span>
+              </button>
+
+              <button
+                type="button"
+                class="piano-key white-key"
+                id="key-B4"
+                data-note="B4"
+                data-freq="493.88"
+                data-key="j"
+                data-target="#encore"
+                data-string="11"
+              >
+                <span class="key-shortcut">J</span>
+                <span class="key-section-label">Encore</span>
+                <span class="key-note-name">B4</span>
+              </button>
+
+              <button
+                type="button"
+                class="piano-key white-key"
+                id="key-C5"
+                data-note="C5"
+                data-freq="523.25"
+                data-key="k"
+                data-action="bloom"
+                data-string="12"
+              >
+                <span class="key-shortcut">K</span>
+                <span class="key-section-label">Cadence</span>
+                <span class="key-note-name">C5</span>
+              </button>
+            </div>
+
+            <!-- 5 Black Keys: Tactile Modifiers & Musical Surprises -->
+            <div class="black-keys">
+              <button
+                type="button"
+                class="piano-key black-key"
+                id="key-Cs4"
+                data-note="C#4"
+                data-freq="277.18"
+                data-key="w"
+                data-action="toggle-theme"
+                data-string="1"
+                title="C#4 · Toggle Stage Lighting (W)"
+              >
+                <span class="key-shortcut">W</span>
+                <span class="black-key-action">Lights</span>
+              </button>
+
+              <button
+                type="button"
+                class="piano-key black-key"
+                id="key-Ds4"
+                data-note="D#4"
+                data-freq="311.13"
+                data-key="e"
+                data-action="toggle-sustain"
+                data-string="3"
+                title="D#4 · Toggle Damper Sustain (E)"
+              >
+                <span class="key-shortcut">E</span>
+                <span class="black-key-action">Pedal</span>
+              </button>
+
+              <button
+                type="button"
+                class="piano-key black-key"
+                id="key-Fs4"
+                data-note="F#4"
+                data-freq="369.99"
+                data-key="t"
+                data-action="play-chopin"
+                data-string="6"
+                title="F#4 · Play Chopin Nocturne Phrase (T)"
+              >
+                <span class="key-shortcut">T</span>
+                <span class="black-key-action">Chopin</span>
+              </button>
+
+              <button
+                type="button"
+                class="piano-key black-key"
+                id="key-Gs4"
+                data-note="G#4"
+                data-freq="415.30"
+                data-key="y"
+                data-action="toggle-voicing"
+                data-string="8"
+                title="G#4 · Switch Felt / Grand Voicing (Y)"
+              >
+                <span class="key-shortcut">Y</span>
+                <span class="black-key-action">Felt</span>
+              </button>
+
+              <button
+                type="button"
+                class="piano-key black-key"
+                id="key-As4"
+                data-note="A#4"
+                data-freq="466.16"
+                data-key="u"
+                data-action="liner-note"
+                data-string="10"
+                title="A#4 · Off-Duty Liner Note &amp; Chord (U)"
+              >
+                <span class="key-shortcut">U</span>
+                <span class="black-key-action">Story</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Interactive Listening Room Bar -->
+          <div class="piano-console-bar">
+            <div class="motif-bar">
+              <span class="motif-label">Auto-play on keys:</span>
+              <button type="button" class="motif-btn" id="motif-chopin" data-motif="chopin">
+                <span>&#9835; Nocturne</span>
+              </button>
+              <button type="button" class="motif-btn" id="motif-debussy" data-motif="debussy">
+                <span>&#9835; Clair de Lune</span>
+              </button>
+              <button type="button" class="motif-btn" id="motif-jazz" data-motif="jazz">
+                <span>&#9835; Warm Maj9</span>
+              </button>
+            </div>
+            <p class="console-hint">
+              Tip: play freely with keys <strong>A W S E D F T G Y H U J K</strong>
+            </p>
+          </div>
+        </div>
+
+        <p class="stage-whisper" id="stage-whisper" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- Movement I (C4): Overture -->
+    <section class="movement" id="overture" data-section-note="C4">
+      <div class="container">
+        <div class="movement-head">
+          <div class="movement-title-group">
+            <button type="button" class="movement-note-badge" data-play-note="C4" title="Strike C4">C</button>
+            <div>
+              <p class="movement-kicker">Movement I · Overture</p>
+              <h2 class="movement-title">Two crafts, one sensibility</h2>
+            </div>
+          </div>
+        </div>
+
+        <div class="overture-grid">
+          <div>
+            <p class="overture-statement">
+              Great software and great piano playing ask for the same instinct:
+              <em>clarity under pressure, care for structure, and knowing what to leave out.</em>
+            </p>
+            <p class="overture-sub">
+              I'm Tony—a Senior Software Engineer in Toronto modernizing mission-critical healthcare systems and AI workflows at PointClickCare. Away from terminals, you'll find me recording music for <strong>The Bow and Key</strong>, chasing Chopin phrases, or occasionally playing piano under television studio lights.
+            </p>
+          </div>
+
+          <div class="glance-pillars">
+            <div class="pillar-row">
+              <span class="pillar-key">Day Job</span>
+              <span class="pillar-val">Senior SWE · PointClickCare</span>
+            </div>
+            <div class="pillar-row">
+              <span class="pillar-key">At the Keys</span>
+              <span class="pillar-val">@thebowandkey &amp; TV's <em>Doc</em> S3</span>
+            </div>
+            <div class="pillar-row">
+              <span class="pillar-key">Grad Study</span>
+              <span class="pillar-val">M.S. CS · Georgia Tech</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Movement II (D4): Stage & Screen -->
+    <section class="movement" id="stage" data-section-note="D4">
+      <div class="container">
+        <div class="movement-head">
+          <div class="movement-title-group">
+            <button type="button" class="movement-note-badge" data-play-note="D4" title="Strike D4">D</button>
+            <div>
+              <p class="movement-kicker">Movement II · Stage &amp; Screen</p>
+              <h2 class="movement-title">Life at the piano</h2>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-grid">
+          <!-- Feature 1: Cast in Doc Season 3 -->
+          <article class="stage-card">
+            <div class="stage-media" id="doc-s3-media">
+              <img
+                src="assets/images/concert-stage.jpg"
+                alt="Steinway grand piano illuminated on a television soundstage"
+                loading="lazy"
+              />
+              <span class="stage-media-tag">Television · Doc Season 3</span>
+            </div>
+            <div class="stage-body">
+              <h3 class="stage-title">Cast as a Pianist on <em>Doc</em> (Season 3)</h3>
+              <p class="stage-desc">
+                Stepped onto a live television set cast as an on-screen pianist for Season 3 of the medical drama <em>Doc</em>—trading code reviews for camera marks and studio acoustics.
+              </p>
+              <div class="stage-actions">
+                <button
+                  type="button"
+                  class="btn-primary"
+                  id="btn-watch-doc-inline"
+                  data-video-id="UmP8oyt6SbY"
+                >
+                  <span>&#9654; Watch Clip Inline</span>
+                </button>
+                <a
+                  href="https://youtu.be/UmP8oyt6SbY"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-ghost"
+                  id="link-doc-youtube"
+                >
+                  <span>Open on YouTube &#8599;</span>
+                </a>
+              </div>
+            </div>
+          </article>
+
+          <!-- Feature 2: The Bow and Key YouTube Channel -->
+          <article class="stage-card">
+            <div class="stage-media">
+              <img
+                src="assets/images/bow-and-key.jpg"
+                alt="Violin bow resting across grand piano keys beside open sheet music"
+                loading="lazy"
+              />
+              <span class="stage-media-tag">YouTube · @thebowandkey</span>
+            </div>
+            <div class="stage-body">
+              <h3 class="stage-title">The Bow and Key</h3>
+              <p class="stage-desc">
+                My musical home on YouTube—where acoustic arrangements, classical studies, and expressive performances live outside of engineering sprints.
+              </p>
+              <div class="stage-actions">
+                <a
+                  href="https://www.youtube.com/@thebowandkey"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-primary"
+                  id="link-bowandkey"
+                >
+                  <span>Visit @thebowandkey &#8599;</span>
+                </a>
+                <button type="button" class="btn-ghost" id="btn-hear-stage-motif">
+                  <span>&#9835; Hear a Motif Above</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Movement III (E4): Systems at Scale -->
+    <section class="movement" id="systems" data-section-note="E4">
+      <div class="container">
+        <div class="movement-head">
+          <div class="movement-title-group">
+            <button type="button" class="movement-note-badge" data-play-note="E4" title="Strike E4">E</button>
+            <div>
+              <p class="movement-kicker">Movement III · Systems</p>
+              <h2 class="movement-title">Engineering where reliability matters</h2>
+            </div>
+          </div>
+        </div>
+
+        <div class="career-arc">
+          <div class="career-company">
+            <h3>PointClickCare</h3>
+            <span class="career-role-now">Senior Software Engineer</span>
+          </div>
+          <div class="career-steps" aria-label="Career progression at PointClickCare">
+            <span>Junior ('22)</span>
+            <span>&#8594;</span>
+            <span>Intermediate ('23)</span>
+            <span>&#8594;</span>
+            <span class="step-now">Senior ('26 – Present)</span>
+          </div>
+        </div>
+
+        <div class="impact-grid">
+          <article class="impact-card" data-pluck-freq="329.63">
+            <p class="impact-metric">&#8722;92% Latency</p>
+            <h4 class="impact-label">Agentic Code-Migration Framework</h4>
+            <p class="impact-blurb">
+              Built the company-wide Claude framework migrating legacy SQL stored procedures to Spring Boot with human checkpoints—driving 45 migrations across teams.
+            </p>
+          </article>
+
+          <article class="impact-card" data-pluck-freq="392.00">
+            <p class="impact-metric">1,100 Facilities</p>
+            <h4 class="impact-label">S1 Negative-Caching Shield</h4>
+            <p class="impact-blurb">
+              Ended a 5,000-failures/min query compilation outage by designing structural error classification that bounded retries to one per node every 5 minutes.
+            </p>
+          </article>
+
+          <article class="impact-card" data-pluck-freq="440.00">
+            <p class="impact-metric">15M+ Rows · 0 Rollbacks</p>
+            <h4 class="impact-label">Multi-Province DST Cutover</h4>
+            <p class="impact-blurb">
+              Engineered an idempotent, batched scheduling pipeline across 930+ healthcare facilities ahead of permanent provincial daylight-saving changes.
+            </p>
+          </article>
+
+          <article class="impact-card" data-pluck-freq="523.25">
+            <p class="impact-metric">p99 &lt; 1.5s</p>
+            <h4 class="impact-label">Clinical Care API Redesign</h4>
+            <p class="impact-blurb">
+              Tamed 7-second database CPU spikes by materializing latest clinical responses at write time with clean voided-entry rollbacks.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Movement IV (F4): Selected Builds -->
+    <section class="movement" id="builds" data-section-note="F4">
+      <div class="container">
+        <div class="movement-head">
+          <div class="movement-title-group">
+            <button type="button" class="movement-note-badge" data-play-note="F4" title="Strike F4">F</button>
+            <div>
+              <p class="movement-kicker">Movement IV · Builds</p>
+              <h2 class="movement-title">Side projects &amp; experiments</h2>
+            </div>
+          </div>
+        </div>
+
+        <div class="projects-grid">
+          <a
+            href="https://finalyze-ai-olive.vercel.app/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="project-card"
+            id="proj-finalyze"
+            data-pluck-freq="349.23"
+          >
+            <div>
+              <div class="project-top">
+                <h3 class="project-name">Finalyze</h3>
+                <span class="project-arrow">&#8599;</span>
+              </div>
+              <p class="project-hook">
+                Drop in multi-page bank statements; get structured Gemini 3 Pro spending categorization and clean visual trends without manual spreadsheets.
+              </p>
+            </div>
+            <div class="project-meta">
+              <span class="tech-tag">Gemini 3 Pro</span>
+              <span class="tech-tag">Next.js</span>
+              <span class="tech-tag">TypeScript</span>
+            </div>
+          </a>
+
+          <a
+            href="https://glideguide.vercel.app"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="project-card"
+            id="proj-glideguide"
+            data-pluck-freq="440.00"
+          >
+            <div>
+              <div class="project-top">
+                <h3 class="project-name">GlideGuide</h3>
+                <span class="project-arrow">&#8599;</span>
+              </div>
+              <p class="project-hook">
+                A warm, approachable youth figure skating resource designed to help young skaters, parents, and local clubs navigate levels with ease.
+              </p>
+            </div>
+            <div class="project-meta">
+              <span class="tech-tag">Next.js</span>
+              <span class="tech-tag">React</span>
+              <span class="tech-tag">TypeScript</span>
+            </div>
+          </a>
+
+          <a
+            href="https://tonychen11.github.io/RubiksAlgoGen/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="project-card"
+            id="proj-algogen"
+            data-pluck-freq="523.25"
+          >
+            <div>
+              <div class="project-top">
+                <h3 class="project-name">AlgoGen</h3>
+                <span class="project-arrow">&#8599;</span>
+              </div>
+              <p class="project-hook">
+                Generates inverse CFOP Rubik's Cube permutations so speedcubers can drill specific OLL/PLL states into muscle memory.
+              </p>
+            </div>
+            <div class="project-meta">
+              <span class="tech-tag">Java</span>
+              <span class="tech-tag">JavaScript</span>
+              <span class="tech-tag">CFOP</span>
+            </div>
+          </a>
+
+          <a
+            href="https://tonychen11.github.io/post-creds/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="project-card"
+            id="proj-postcreds"
+            data-pluck-freq="659.25"
+          >
+            <div>
+              <div class="project-top">
+                <h3 class="project-name">PostCreds</h3>
+                <span class="project-arrow">&#8599;</span>
+              </div>
+              <p class="project-hook">
+                One-second, spoiler-free lookup to see whether a movie has a post-credits scene before the theater lights come up.
+              </p>
+            </div>
+            <div class="project-meta">
+              <span class="tech-tag">TMDb API</span>
+              <span class="tech-tag">Vanilla JS</span>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Movement V (G4): Roots & Instrumentarium -->
+    <section class="movement" id="roots" data-section-note="G4">
+      <div class="container">
+        <div class="movement-head">
+          <div class="movement-title-group">
+            <button type="button" class="movement-note-badge" data-play-note="G4" title="Strike G4">G</button>
+            <div>
+              <p class="movement-kicker">Movement V · Roots</p>
+              <h2 class="movement-title">Foundations &amp; palette</h2>
+            </div>
+          </div>
+        </div>
+
+        <div class="roots-grid">
+          <div class="edu-list">
+            <div class="edu-item">
+              <h3 class="edu-school">Georgia Institute of Technology</h3>
+              <p class="edu-degree">M.S. in Computer Science</p>
+              <p class="edu-note">Machine Learning · Artificial Intelligence · Operating Systems</p>
+            </div>
+            <div class="edu-item">
+              <h3 class="edu-school">Queen's University</h3>
+              <p class="edu-degree">Bachelor of Computing · Software Design</p>
+              <p class="edu-note">Dean's Honor List · Human-Computer Interaction TA</p>
+            </div>
+          </div>
+
+          <div class="harmonic-palette">
+            <p class="palette-caption">&#9834; Tap any instrument in my stack to pluck a harmonic tone:</p>
+            <div class="harmonic-chips" id="harmonic-chips">
+              <button type="button" class="harmonic-chip" data-chip-freq="261.63">Java</button>
+              <button type="button" class="harmonic-chip" data-chip-freq="293.66">Spring Boot</button>
+              <button type="button" class="harmonic-chip" data-chip-freq="329.63">TypeScript</button>
+              <button type="button" class="harmonic-chip" data-chip-freq="392.00">Next.js &amp; React</button>
+              <button type="button" class="harmonic-chip" data-chip-freq="440.00">Python</button>
+              <button type="button" class="harmonic-chip" data-chip-freq="523.25">SQL</button>
+              <button type="button" class="harmonic-chip" data-chip-freq="587.33">Redis</button>
+              <button type="button" class="harmonic-chip" data-chip-freq="659.25">Kubernetes &amp; Docker</button>
+              <button type="button" class="harmonic-chip" data-chip-freq="783.99">Claude &amp; Gemini</button>
+              <button type="button" class="harmonic-chip" data-chip-freq="880.00">MCP &amp; Agentic Workflows</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Movement VI (B4): Encore -->
+    <section class="movement" id="encore" data-section-note="B4">
+      <div class="container">
+        <div class="encore-box">
+          <div class="encore-copy">
+            <p class="movement-kicker" style="margin-bottom: 0.45rem;">Movement VI · Encore</p>
+            <h3>Say hello—or trade favorite Chopin recordings.</h3>
+            <p>
+              Always happy to connect over backend architecture, agentic developer tools, film/TV piano work, or music collaborations.
+            </p>
+          </div>
+
+          <div class="encore-links">
+            <button type="button" class="btn-primary" id="btn-copy-email" data-email="tony.chen.swe@gmail.com">
+              <span id="copy-email-label">Copy Email</span>
+            </button>
+            <a
+              href="https://www.youtube.com/@thebowandkey"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-ghost"
+              id="footer-youtube"
+            >
+              <span>YouTube</span>
+            </a>
+            <a
+              href="https://github.com/tonychen11"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-ghost"
+              id="footer-github"
+            >
+              <span>GitHub</span>
+            </a>
+            <a
+              href="https://www.linkedin.com/in/tonychentc/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-ghost"
+              id="footer-linkedin"
+            >
+              <span>LinkedIn</span>
+            </a>
+            <a
+              href="assets/Tony_Chen_Resume.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-ghost"
+              id="footer-resume"
+            >
+              <span>Resume PDF &#8599;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Crafted from scratch · Tuned to A4 = 440 Hz · Tony Chen</p>
+    </div>
+  </footer>
+
+  <!-- Floating Compact Mini-Octave Dock when scrolling past Hero -->
+  <nav class="mini-octave-dock" id="mini-octave-dock" aria-label="Quick Octave Navigation">
+    <button type="button" class="mini-key" data-mini-note="C4" data-mini-target="#overture">
+      <span class="mini-key-note">C</span><span>Overture</span>
+    </button>
+    <button type="button" class="mini-key" data-mini-note="D4" data-mini-target="#stage">
+      <span class="mini-key-note">D</span><span>Stage</span>
+    </button>
+    <button type="button" class="mini-key" data-mini-note="E4" data-mini-target="#systems">
+      <span class="mini-key-note">E</span><span>Systems</span>
+    </button>
+    <button type="button" class="mini-key" data-mini-note="F4" data-mini-target="#builds">
+      <span class="mini-key-note">F</span><span>Builds</span>
+    </button>
+    <button type="button" class="mini-key" data-mini-note="G4" data-mini-target="#roots">
+      <span class="mini-key-note">G</span><span>Roots</span>
+    </button>
+    <button type="button" class="mini-key" data-mini-note="B4" data-mini-target="#encore">
+      <span class="mini-key-note">B</span><span>Encore</span>
+    </button>
+    <button type="button" class="mini-key" data-mini-note="C5" data-mini-target="#top" title="Return to full piano">
+      <span class="mini-key-note">C⁵</span><span>&#8593;</span>
+    </button>
+  </nav>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
