@@ -493,211 +493,15 @@
   };
 
   /* ------------------------------------------------------------------------
-     5. Minimalist, Non-Cringy Teaser Content (Zero Resume Stats, Zero Em Dashes)
+     5. Section Metadata (Panels Live in Semantic HTML inside #shared-panels)
      ------------------------------------------------------------------------ */
-  const SECTIONS = {
-    overture: {
-      note: 'C4',
-      title: 'Overture',
-      render: () => `
-        <div class="note-panel panel-split">
-          <div>
-            <p class="panel-kicker">C4 · Overture</p>
-            <h2 class="panel-heading">Hey, I'm Tony.</h2>
-            <p class="panel-text">
-              Senior Software Engineer in Toronto and M.S. Computer Science student at Georgia Tech. Outside of work, I spend most of my free time at the piano.
-            </p>
-          </div>
-          <div class="meta-pills">
-            <div class="meta-pill">
-              <span class="meta-pill-label">Work</span>
-              <span>Senior SWE · PointClickCare</span>
-            </div>
-            <div class="meta-pill">
-              <span class="meta-pill-label">Piano</span>
-              <span>@thebowandkey &amp; TV's <em>Doc</em> S3</span>
-            </div>
-            <div class="meta-pill">
-              <span class="meta-pill-label">Study</span>
-              <span>M.S. CS · Georgia Tech</span>
-            </div>
-          </div>
-        </div>
-      `
-    },
-
-    stage: {
-      note: 'D4',
-      title: 'Stage',
-      render: () => `
-        <div class="note-panel">
-          <p class="panel-kicker" style="margin-bottom: 0.65rem;">D4 · Stage &amp; Screen</p>
-          <div class="mini-stage-grid">
-            <div class="mini-stage-card" id="doc-card-container">
-              <div class="mini-stage-thumb">
-                <img src="assets/images/concert-stage.jpg" alt="Grand piano on a studio set" />
-              </div>
-              <div class="mini-stage-info">
-                <h4>Cast on <em>Doc</em> (Season 3)</h4>
-                <p>Featured on screen as a pianist in Season 3 of the TV drama <em>Doc</em>.</p>
-                <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
-                  <button type="button" class="btn-brass" data-play-doc="UmP8oyt6SbY">&#9654; Watch Clip</button>
-                  <a href="https://youtu.be/UmP8oyt6SbY" target="_blank" rel="noopener noreferrer" class="btn-outline">YouTube &#8599;</a>
-                </div>
-              </div>
-            </div>
-
-            <div class="mini-stage-card">
-              <div class="mini-stage-thumb">
-                <img src="assets/images/bow-and-key.jpg" alt="Violin bow resting across piano keys" />
-              </div>
-              <div class="mini-stage-info">
-                <h4>The Bow and Key</h4>
-                <p>My YouTube channel for piano covers, classical pieces, and acoustic sessions.</p>
-                <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
-                  <a href="https://www.youtube.com/@thebowandkey" target="_blank" rel="noopener noreferrer" class="btn-brass">@thebowandkey &#8599;</a>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      `
-    },
-
-    systems: {
-      note: 'E4',
-      title: 'Systems',
-      render: () => `
-        <div class="note-panel panel-split">
-          <div>
-            <p class="panel-kicker">E4 · Systems</p>
-            <h2 class="panel-heading">PointClickCare</h2>
-            <p class="panel-text">
-              Senior Software Engineer building core backend services, high-volume clinical APIs, and AI code-migration workflows. Full technical details live on my resume.
-            </p>
-            <div class="panel-actions">
-              <a href="assets/Tony_Chen_Resume.pdf" target="_blank" rel="noopener noreferrer" class="btn-brass">
-                Resume PDF &#8599;
-              </a>
-            </div>
-          </div>
-          <div class="meta-pills">
-            <div class="meta-pill">
-              <span class="meta-pill-label">2026 - Now</span>
-              <span>Senior Software Engineer</span>
-            </div>
-            <div class="meta-pill">
-              <span class="meta-pill-label">2023 - 2026</span>
-              <span>Intermediate Software Engineer</span>
-            </div>
-            <div class="meta-pill">
-              <span class="meta-pill-label">2022 - 2023</span>
-              <span>Junior Software Engineer</span>
-            </div>
-          </div>
-        </div>
-      `
-    },
-
-    builds: {
-      note: 'F4',
-      title: 'Builds',
-      render: () => `
-        <div class="note-panel">
-          <p class="panel-kicker" style="margin-bottom: 0.6rem;">F4 · Selected Builds</p>
-          <div class="mini-builds-grid">
-            <a href="https://finalyze-ai-olive.vercel.app/" target="_blank" rel="noopener noreferrer" class="mini-build-link">
-              <div class="mini-build-top">
-                <span class="mini-build-name">Finalyze</span>
-                <span class="mini-build-tag">Gemini · Next.js &#8599;</span>
-              </div>
-              <p class="mini-build-desc">AI spending categorization and visual trends from bank statements.</p>
-            </a>
-
-            <a href="https://glideguide.vercel.app" target="_blank" rel="noopener noreferrer" class="mini-build-link">
-              <div class="mini-build-top">
-                <span class="mini-build-name">GlideGuide</span>
-                <span class="mini-build-tag">Next.js · React &#8599;</span>
-              </div>
-              <p class="mini-build-desc">Youth figure skating level guide built for families and clubs.</p>
-            </a>
-
-            <a href="https://tonychen11.github.io/RubiksAlgoGen/" target="_blank" rel="noopener noreferrer" class="mini-build-link">
-              <div class="mini-build-top">
-                <span class="mini-build-name">AlgoGen</span>
-                <span class="mini-build-tag">Java · CFOP &#8599;</span>
-              </div>
-              <p class="mini-build-desc">Inverse permutation trainer for Rubik's Cube speedcubing practice.</p>
-            </a>
-
-            <a href="https://tonychen11.github.io/post-creds/" target="_blank" rel="noopener noreferrer" class="mini-build-link">
-              <div class="mini-build-top">
-                <span class="mini-build-name">PostCreds</span>
-                <span class="mini-build-tag">TMDb API &#8599;</span>
-              </div>
-              <p class="mini-build-desc">Spoiler-free check for whether a movie has a post-credits scene.</p>
-            </a>
-          </div>
-        </div>
-      `
-    },
-
-    roots: {
-      note: 'G4',
-      title: 'Roots',
-      render: () => `
-        <div class="note-panel panel-split">
-          <div class="meta-pills">
-            <div class="meta-pill">
-              <span class="meta-pill-label">Georgia Tech</span>
-              <span>M.S. in Computer Science</span>
-            </div>
-            <div class="meta-pill">
-              <span class="meta-pill-label">Queen's Univ.</span>
-              <span>B.Comp · Software Design</span>
-            </div>
-          </div>
-          <div>
-            <p class="panel-kicker" style="margin-bottom: 0.55rem;">G4 · Core Stack (Tap to pluck)</p>
-            <div class="chip-cloud">
-              <button type="button" class="tone-chip" data-chip-freq="261.63">Java</button>
-              <button type="button" class="tone-chip" data-chip-freq="293.66">Spring Boot</button>
-              <button type="button" class="tone-chip" data-chip-freq="329.63">TypeScript</button>
-              <button type="button" class="tone-chip" data-chip-freq="392.00">Next.js &amp; React</button>
-              <button type="button" class="tone-chip" data-chip-freq="440.00">Python</button>
-              <button type="button" class="tone-chip" data-chip-freq="523.25">SQL &amp; Redis</button>
-              <button type="button" class="tone-chip" data-chip-freq="587.33">Docker &amp; K8s</button>
-              <button type="button" class="tone-chip" data-chip-freq="659.25">Claude &amp; Gemini</button>
-            </div>
-          </div>
-        </div>
-      `
-    },
-
-    encore: {
-      note: 'A4',
-      title: 'Encore',
-      render: () => `
-        <div class="note-panel panel-split">
-          <div>
-            <p class="panel-kicker">A4 · Encore</p>
-            <h2 class="panel-heading">Let's connect.</h2>
-            <p class="panel-text">
-              Reach out anytime about software engineering, piano, or creative collaborations.
-            </p>
-          </div>
-          <div class="panel-actions" style="margin-top:0;">
-            <button type="button" class="btn-brass" data-copy-email="tony.chen.swe@gmail.com">
-              <span>Copy Email</span>
-            </button>
-            <a href="https://www.youtube.com/@thebowandkey" target="_blank" rel="noopener noreferrer" class="btn-outline">YouTube</a>
-            <a href="https://github.com/tonychen11" target="_blank" rel="noopener noreferrer" class="btn-outline">GitHub</a>
-            <a href="https://www.linkedin.com/in/tonychentc/" target="_blank" rel="noopener noreferrer" class="btn-outline">LinkedIn</a>
-            <a href="assets/Tony_Chen_Resume.pdf" target="_blank" rel="noopener noreferrer" class="btn-outline">Resume PDF &#8599;</a>
-          </div>
-        </div>
-      `
-    }
+  const SECTION_META = {
+    overture: { note: 'C4', title: 'Overture' },
+    stage:    { note: 'D4', title: 'Stage' },
+    systems:  { note: 'E4', title: 'Systems' },
+    builds:   { note: 'F4', title: 'Builds' },
+    roots:    { note: 'G4', title: 'Roots' },
+    encore:   { note: 'A4', title: 'Encore' }
   };
 
   /* ------------------------------------------------------------------------
@@ -707,6 +511,7 @@
   const stringsViz = new StringsVisualizer(document.getElementById('strings-canvas'));
 
   const rootHtml = document.documentElement;
+  const sharedPanels = document.getElementById('shared-panels');
   const standViewport = document.getElementById('stand-viewport');
   const standReadout = document.getElementById('stand-readout');
   const diveBody = document.getElementById('dive-body');
@@ -734,15 +539,12 @@
     }
   });
 
-  let currentSection = 'overture';
   let freePlayLocked = false;
   let activeSongKey = null;
   let songTimers = [];
 
-  function bindDynamicPanelEvents(container) {
-    if (!container) return;
-
-    container.querySelectorAll('.tone-chip').forEach((chip) => {
+  if (sharedPanels) {
+    sharedPanels.querySelectorAll('.tone-chip').forEach((chip) => {
       chip.addEventListener('click', () => {
         const freq = parseFloat(chip.dataset.chipFreq || '440');
         piano.playNote(freq, 0.68);
@@ -750,7 +552,7 @@
       });
     });
 
-    container.querySelectorAll('[data-play-doc]').forEach((watchBtn) => {
+    sharedPanels.querySelectorAll('[data-play-doc]').forEach((watchBtn) => {
       watchBtn.addEventListener('click', () => {
         const videoId = watchBtn.dataset.playDoc || 'UmP8oyt6SbY';
         const card = watchBtn.closest('.mini-stage-card');
@@ -769,7 +571,7 @@
       });
     });
 
-    container.querySelectorAll('[data-copy-email]').forEach((copyBtn) => {
+    sharedPanels.querySelectorAll('[data-copy-email]').forEach((copyBtn) => {
       copyBtn.addEventListener('click', async () => {
         const email = copyBtn.dataset.copyEmail || 'tony.chen.swe@gmail.com';
         try {
@@ -793,19 +595,25 @@
     });
   }
 
-  function renderSection(sectionId, diveNow = false) {
-    const sec = SECTIONS[sectionId];
-    if (!sec) return;
-    currentSection = sectionId;
+  function dockSharedPanels() {
+    if (!sharedPanels) return;
+    const isDive = rootHtml.getAttribute('data-layout') === 'dive';
+    const host = isDive ? diveBody : standViewport;
+    if (host && sharedPanels.parentElement !== host) {
+      host.appendChild(sharedPanels);
+    }
+  }
 
-    if (standViewport) {
-      standViewport.innerHTML = sec.render();
-      bindDynamicPanelEvents(standViewport);
-    }
-    if (diveBody) {
-      diveBody.innerHTML = sec.render();
-      bindDynamicPanelEvents(diveBody);
-    }
+  function renderSection(sectionId, diveNow = false) {
+    const sec = SECTION_META[sectionId];
+    if (!sec || !sharedPanels) return;
+
+    dockSharedPanels();
+
+    sharedPanels.querySelectorAll('.note-panel').forEach((panel) => {
+      panel.hidden = panel.dataset.panel !== sectionId;
+    });
+
     if (diveNotePill) {
       diveNotePill.textContent = `${sec.note} · ${sec.title}`;
     }
@@ -831,6 +639,7 @@
   function setLayoutMode(mode) {
     rootHtml.setAttribute('data-layout', mode);
     rootHtml.classList.remove('is-dived');
+    dockSharedPanels();
     document.querySelectorAll('.compare-btn').forEach((b) => {
       b.classList.toggle('is-selected', b.dataset.setLayout === mode);
     });
