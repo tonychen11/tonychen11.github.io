@@ -1,13 +1,13 @@
 /* ==========================================================================
-   Tony Chen - The Grand Octave
-   Grand vs. Jazz Web Audio Piano, 3 Signature Song Snippets & Dual Layouts
+   Tony Chen - The Grand Octave (Note Dive Edition)
+   Hardware-Timed Legato Concert Grand Engine, 3 Solo Melodies & Score Dive
    ========================================================================== */
 
 (() => {
   'use strict';
 
   /* ------------------------------------------------------------------------
-     1. Polyphonic Grand & Jazz Club Piano Synthesizer
+     1. Warm Legato Concert Grand Synthesizer (Sample-Accurate Scheduling)
      ------------------------------------------------------------------------ */
   class PianoEngine {
     constructor() {
@@ -22,7 +22,7 @@
       this.muted = false;
       this.sustain = true;
       this.momentaryPedal = false;
-      this.voicing = 'grand'; // 'grand' | 'jazz'
+      this.scheduledSongGains = [];
     }
 
     init() {
@@ -41,17 +41,17 @@
       this.compressor = this.ctx.createDynamicsCompressor();
       this.compressor.threshold.setValueAtTime(-16, this.ctx.currentTime);
       this.compressor.knee.setValueAtTime(18, this.ctx.currentTime);
-      this.compressor.ratio.setValueAtTime(4, this.ctx.currentTime);
-      this.compressor.attack.setValueAtTime(0.003, this.ctx.currentTime);
-      this.compressor.release.setValueAtTime(0.22, this.ctx.currentTime);
+      this.compressor.ratio.setValueAtTime(3.5, this.ctx.currentTime);
+      this.compressor.attack.setValueAtTime(0.004, this.ctx.currentTime);
+      this.compressor.release.setValueAtTime(0.24, this.ctx.currentTime);
 
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.setValueAtTime(0.82, this.ctx.currentTime);
+      this.masterGain.gain.setValueAtTime(0.84, this.ctx.currentTime);
 
       this.dryGain = this.ctx.createGain();
       this.wetGain = this.ctx.createGain();
       this.convolver = this.ctx.createConvolver();
-      this.convolver.buffer = this.createImpulseResponse(2.05, 2.75);
+      this.convolver.buffer = this.createConcertHallImpulse(2.35, 2.55);
 
       this.updateMix();
 
@@ -71,14 +71,12 @@
     updateMix() {
       if (!this.ctx) return;
       const now = this.ctx.currentTime;
-      const wet = this.voicing === 'jazz'
-        ? (this.isSustaining ? 0.26 : 0.14)
-        : (this.isSustaining ? 0.31 : 0.16);
-      this.dryGain.gain.setTargetAtTime(0.86, now, 0.03);
+      const wet = this.isSustaining ? 0.34 : 0.17;
+      this.dryGain.gain.setTargetAtTime(0.85, now, 0.03);
       this.wetGain.gain.setTargetAtTime(wet, now, 0.03);
     }
 
-    createImpulseResponse(durationSec, decayRate) {
+    createConcertHallImpulse(durationSec, decayRate) {
       const rate = this.ctx.sampleRate;
       const length = Math.floor(rate * durationSec);
       const impulse = this.ctx.createBuffer(2, length, rate);
@@ -90,8 +88,8 @@
           const t = i / length;
           const env = Math.pow(1 - t, decayRate);
           const white = Math.random() * 2 - 1;
-          prev = prev * 0.72 + white * 0.28;
-          data[i] = prev * env * (i < rate * 0.02 ? i / (rate * 0.02) : 1);
+          prev = prev * 0.74 + white * 0.26;
+          data[i] = prev * env * (i < rate * 0.022 ? i / (rate * 0.022) : 1);
         }
       }
       return impulse;
@@ -99,104 +97,111 @@
 
     createHammerNoiseBuffer() {
       const rate = this.ctx.sampleRate;
-      const length = Math.floor(rate * 0.04);
+      const length = Math.floor(rate * 0.035);
       const buf = this.ctx.createBuffer(1, length, rate);
       const data = buf.getChannelData(0);
       for (let i = 0; i < length; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (rate * 0.0075));
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (rate * 0.0065));
       }
       return buf;
     }
 
-    playNote(freq, velocity = 0.76) {
+    cancelScheduledSongVoices() {
+      if (!this.ctx || !this.scheduledSongGains.length) {
+        this.scheduledSongGains = [];
+        return;
+      }
+      const now = this.ctx.currentTime;
+      this.scheduledSongGains.forEach((g) => {
+        try {
+          g.gain.cancelScheduledValues(now);
+          g.gain.setTargetAtTime(0.0001, now, 0.025);
+        } catch (_) {
+          // Ignore already completed nodes
+        }
+      });
+      this.scheduledSongGains = [];
+    }
+
+    playNote(freq, velocity = 0.75, startOffsetSec = 0, trackForSong = false) {
       if (this.muted) return;
       this.init();
       if (!this.ctx) return;
 
-      const now = this.ctx.currentTime;
-      const isJazz = this.voicing === 'jazz';
-      const decayTime = this.isSustaining
-        ? (isJazz ? 2.35 : 2.65)
-        : (isJazz ? 0.85 : 0.92);
+      const t0 = this.ctx.currentTime + Math.max(0, startOffsetSec);
+      const decayTime = this.isSustaining ? 3.15 : 1.05;
 
+      // Smooth dynamic low-pass filter for warm singing cantabile tone
       const voiceFilter = this.ctx.createBiquadFilter();
       voiceFilter.type = 'lowpass';
-      // Jazz mode: smoky warm club upright / vintage Rhodes warmth with rounded top end
-      const peakCutoff = isJazz
-        ? Math.min(2150, freq * 4.4 + 420)
-        : Math.min(3950, freq * 6.8 + 720);
-      const settleCutoff = isJazz
-        ? Math.max(360, freq * 1.75)
-        : Math.max(520, freq * 2.3);
+      const peakCutoff = Math.min(3400, freq * 5.8 + 640);
+      const settleCutoff = Math.max(480, freq * 2.1);
 
-      voiceFilter.frequency.setValueAtTime(peakCutoff, now);
-      voiceFilter.frequency.exponentialRampToValueAtTime(settleCutoff, now + decayTime * 0.68);
-      voiceFilter.Q.setValueAtTime(isJazz ? 1.25 : 0.85, now);
+      voiceFilter.frequency.setValueAtTime(peakCutoff, t0);
+      voiceFilter.frequency.exponentialRampToValueAtTime(settleCutoff, t0 + decayTime * 0.72);
+      voiceFilter.Q.setValueAtTime(0.75, t0);
 
+      // Legato envelope: gentle bloom without an abrupt 200ms drop so melodies sing seamlessly
       const voiceGain = this.ctx.createGain();
-      const amp = Math.max(0.06, Math.min(1, velocity)) * (isJazz ? 0.30 : 0.27);
-      voiceGain.gain.setValueAtTime(0.0001, now);
-      voiceGain.gain.linearRampToValueAtTime(amp, now + (isJazz ? 0.006 : 0.004));
-      voiceGain.gain.exponentialRampToValueAtTime(amp * 0.46, now + 0.20);
-      voiceGain.gain.exponentialRampToValueAtTime(0.0001, now + decayTime);
+      const amp = Math.max(0.05, Math.min(1, velocity)) * 0.26;
+      voiceGain.gain.setValueAtTime(0.0001, t0);
+      voiceGain.gain.linearRampToValueAtTime(amp, t0 + 0.007);
+      voiceGain.gain.exponentialRampToValueAtTime(amp * 0.68, t0 + 0.48);
+      voiceGain.gain.exponentialRampToValueAtTime(amp * 0.34, t0 + 1.35);
+      voiceGain.gain.exponentialRampToValueAtTime(0.0001, t0 + decayTime);
+
+      if (trackForSong) {
+        this.scheduledSongGains.push(voiceGain);
+      }
 
       voiceFilter.connect(voiceGain);
       voiceGain.connect(this.dryGain);
       voiceGain.connect(this.convolver);
 
-      const partials = isJazz
-        ? [
-            // Smoky Jazz Club voicing: warm fundamental + vintage chorus detune + warm bell 2nd/3rd harmonics
-            { mult: 1.0,   detune: -3.2, gain: 0.72, type: 'sine',     durScale: 1.0 },
-            { mult: 1.0,   detune: 3.2,  gain: 0.56, type: 'triangle', durScale: 0.95 },
-            { mult: 2.0,   detune: 1.2,  gain: 0.34, type: 'sine',     durScale: 0.68 },
-            { mult: 3.002, detune: -1.5, gain: 0.16, type: 'sine',     durScale: 0.42 },
-            { mult: 4.005, detune: 2.0,  gain: 0.04, type: 'sine',     durScale: 0.22 }
-          ]
-        : [
-            // Concert Grand voicing: crisp string unison & natural acoustic overtones
-            { mult: 1.0,   detune: -1.3, gain: 0.66, type: 'triangle', durScale: 1.0 },
-            { mult: 1.0,   detune: 1.3,  gain: 0.52, type: 'sine',     durScale: 1.0 },
-            { mult: 2.001, detune: 0.5,  gain: 0.30, type: 'sine',     durScale: 0.72 },
-            { mult: 3.004, detune: -0.8, gain: 0.13, type: 'sine',     durScale: 0.48 },
-            { mult: 4.009, detune: 1.0,  gain: 0.055,type: 'sine',     durScale: 0.30 }
-          ];
+      const partials = [
+        { mult: 1.0,   detune: -1.2, gain: 0.68, type: 'triangle', durScale: 1.0 },
+        { mult: 1.0,   detune: 1.2,  gain: 0.54, type: 'sine',     durScale: 1.0 },
+        { mult: 2.001, detune: 0.4,  gain: 0.26, type: 'sine',     durScale: 0.74 },
+        { mult: 3.004, detune: -0.7, gain: 0.10, type: 'sine',     durScale: 0.48 },
+        { mult: 4.009, detune: 0.9,  gain: 0.04, type: 'sine',     durScale: 0.28 }
+      ];
 
       partials.forEach((p) => {
         const osc = this.ctx.createOscillator();
         const pGain = this.ctx.createGain();
         osc.type = p.type;
-        osc.frequency.setValueAtTime(freq * p.mult, now);
-        osc.detune.setValueAtTime(p.detune, now);
+        osc.frequency.setValueAtTime(freq * p.mult, t0);
+        osc.detune.setValueAtTime(p.detune, t0);
 
         const pDur = decayTime * p.durScale;
-        pGain.gain.setValueAtTime(p.gain, now);
-        pGain.gain.exponentialRampToValueAtTime(0.0001, now + pDur);
+        pGain.gain.setValueAtTime(p.gain, t0);
+        pGain.gain.exponentialRampToValueAtTime(0.0001, t0 + pDur);
 
         osc.connect(pGain);
         pGain.connect(voiceFilter);
 
-        osc.start(now);
-        osc.stop(now + pDur + 0.04);
+        osc.start(t0);
+        osc.stop(t0 + pDur + 0.05);
       });
 
+      // Subtle felt-wood hammer touch (kept soft so fast Chopin turns never sound choppy)
       if (this.noiseBuffer) {
         const hammer = this.ctx.createBufferSource();
         hammer.buffer = this.noiseBuffer;
 
         const hFilter = this.ctx.createBiquadFilter();
         hFilter.type = 'bandpass';
-        hFilter.frequency.setValueAtTime(isJazz ? 720 : 1480, now);
-        hFilter.Q.setValueAtTime(isJazz ? 1.4 : 1.6, now);
+        hFilter.frequency.setValueAtTime(1150, t0);
+        hFilter.Q.setValueAtTime(1.3, t0);
 
         const hGain = this.ctx.createGain();
-        hGain.gain.setValueAtTime(isJazz ? amp * 0.22 : amp * 0.28, now);
-        hGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
+        hGain.gain.setValueAtTime(amp * 0.11, t0);
+        hGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.026);
 
         hammer.connect(hFilter);
         hFilter.connect(hGain);
         hGain.connect(this.dryGain);
-        hammer.start(now);
+        hammer.start(t0);
       }
     }
   }
@@ -241,7 +246,7 @@
       this.strings[clamped].speed = 0.32 + clamped * 0.025;
 
       if (clamped + 7 < this.numStrings) {
-        this.strings[clamped + 7].amp = Math.max(this.strings[clamped + 7].amp, 0.75 * power);
+        this.strings[clamped + 7].amp = Math.max(this.strings[clamped + 7].amp, 0.72 * power);
       }
 
       if (!this.rafId) {
@@ -303,25 +308,25 @@
   }
 
   /* ------------------------------------------------------------------------
-     3. Pitch Table (Full Chromatic Support for Accompanying Left-Hand + C4-C5 Keys)
+     3. Pitches & Clean Display Names (Without Octave Numbers)
      ------------------------------------------------------------------------ */
   const PITCHES = {
-    'Eb2': 77.78,  'Ab2': 103.83, 'A2': 110.00,  'Bb2': 116.54, 'B2': 123.47,
-    'C3':  130.81, 'C#3': 138.59, 'D3': 146.83,  'Eb3': 155.56, 'E3': 164.81,
-    'F3':  174.61, 'F#3': 185.00, 'G3': 196.00,  'G#3': 207.65, 'Ab3': 207.65,
-    'A3':  220.00, 'Bb3': 233.08, 'B3': 246.94,
-    // Visible C4 - C5 Octave
-    'C4':  261.63, 'C#4': 277.18, 'D4': 293.66,  'D#4': 311.13, 'Eb4': 311.13,
+    'Bb3': 233.08,
+    'C4':  261.63, 'C#4': 277.18, 'D4':  293.66, 'D#4': 311.13, 'Eb4': 311.13,
     'E4':  329.63, 'F4':  349.23, 'F#4': 369.99, 'G4':  392.00, 'G#4': 415.30,
     'Ab4': 415.30, 'A4':  440.00, 'A#4': 466.16, 'Bb4': 466.16, 'B4':  493.88,
     'C5':  523.25
   };
 
-  // Maps enharmonic notes to the visible C4 - C5 DOM key IDs
   const VISIBLE_KEY_NORMALIZE = {
     'C4': 'C4', 'C#4': 'C#4', 'D4': 'D4', 'D#4': 'D#4', 'Eb4': 'D#4',
     'E4': 'E4', 'F4': 'F4', 'F#4': 'F#4', 'G4': 'G4', 'G#4': 'G#4',
     'Ab4': 'G#4', 'A4': 'A4', 'A#4': 'A#4', 'Bb4': 'A#4', 'B4': 'B4', 'C5': 'C5'
+  };
+
+  const CLEAN_NOTE_LABEL = {
+    'C4': 'C', 'C#4': 'C#', 'D4': 'D', 'D#4': 'Eb', 'E4': 'E', 'F4': 'F',
+    'F#4': 'F#', 'G4': 'G', 'G#4': 'Ab', 'A4': 'A', 'A#4': 'Bb', 'B4': 'B', 'C5': 'C'
   };
 
   const STRING_INDEX = {
@@ -330,196 +335,182 @@
   };
 
   /* ------------------------------------------------------------------------
-     4. Three Recognizable Song Snippets with Expressive Fade-Off
-        1) Mia & Sebastian's Theme (La La Land, A Major / F#m)
-        2) Fly Me to the Moon (Jazz Swing in C Major / Am)
-        3) Chopin - Nocturne in E-flat Major, Op. 9 No. 2
+     4. Three Favorite Pieces: Pure Right-Hand Legato Melodies (Verified Notes)
      ------------------------------------------------------------------------ */
+  function buildLaLaLand() {
+    // Mia & Sebastian's Theme (Justin Hurwitz, Key of A Major, 3/4 flowing waltz)
+    // Exact 8-bar melody:
+    // Bars 1-2: C# F# G# A G# F# | D (dotted half, full 3 beats)
+    // Bars 3-4: D  F# G# A G# F# | C# (dotted half, full 3 beats)
+    // Bars 5-6: C# F# G# A G# F# | D (dotted half, full 3 beats)
+    // Bars 7-8: B  A  G# A G# F# | C# (ritardando & gentle fade-off)
+    const e = 0.385; // 1 eighth note in seconds (~78 BPM quarter note in 3/4)
+    const raw = [
+      // Bar 1
+      { note: 'C#4', beat: 0,  vel: 0.68, hold: 0.36 },
+      { note: 'F#4', beat: 1,  vel: 0.74, hold: 0.36 },
+      { note: 'G#4', beat: 2,  vel: 0.77, hold: 0.36 },
+      { note: 'A4',  beat: 3,  vel: 0.82, hold: 0.36 },
+      { note: 'G#4', beat: 4,  vel: 0.75, hold: 0.36 },
+      { note: 'F#4', beat: 5,  vel: 0.71, hold: 0.36 },
+      // Bar 2 (full 6-eighth-note measure on D4)
+      { note: 'D4',  beat: 6,  vel: 0.78, hold: 1.85 },
+
+      // Bar 3 (starts on D4!)
+      { note: 'D4',  beat: 12, vel: 0.68, hold: 0.36 },
+      { note: 'F#4', beat: 13, vel: 0.73, hold: 0.36 },
+      { note: 'G#4', beat: 14, vel: 0.76, hold: 0.36 },
+      { note: 'A4',  beat: 15, vel: 0.81, hold: 0.36 },
+      { note: 'G#4', beat: 16, vel: 0.74, hold: 0.36 },
+      { note: 'F#4', beat: 17, vel: 0.70, hold: 0.36 },
+      // Bar 4 (full 6-eighth-note measure on C#4)
+      { note: 'C#4', beat: 18, vel: 0.75, hold: 1.85 },
+
+      // Bar 5
+      { note: 'C#4', beat: 24, vel: 0.66, hold: 0.36 },
+      { note: 'F#4', beat: 25, vel: 0.72, hold: 0.36 },
+      { note: 'G#4', beat: 26, vel: 0.75, hold: 0.36 },
+      { note: 'A4',  beat: 27, vel: 0.80, hold: 0.36 },
+      { note: 'G#4', beat: 28, vel: 0.73, hold: 0.36 },
+      { note: 'F#4', beat: 29, vel: 0.69, hold: 0.36 },
+      // Bar 6
+      { note: 'D4',  beat: 30, vel: 0.76, hold: 1.85 },
+
+      // Bar 7-8 (descending from B4 with expressive ritardando & fade-off)
+      { note: 'B4',  beat: 36.0,  vel: 0.78, hold: 0.38 },
+      { note: 'A4',  beat: 37.06, vel: 0.72, hold: 0.38 },
+      { note: 'G#4', beat: 38.18, vel: 0.68, hold: 0.40 },
+      { note: 'A4',  beat: 39.38, vel: 0.65, hold: 0.42 },
+      { note: 'G#4', beat: 40.68, vel: 0.56, hold: 0.46 },
+      { note: 'F#4', beat: 42.10, vel: 0.46, hold: 0.52 },
+      { note: 'C#4', beat: 43.75, vel: 0.35, hold: 1.60 }
+    ];
+    return raw.map((s) => ({ note: s.note, sec: s.beat * e, vel: s.vel, holdSec: s.hold }));
+  }
+
+  function buildFlyMeToTheMoon() {
+    // Fly Me to the Moon (Bart Howard, 4/4 medium swing, solo right-hand melody)
+    const q = 0.47; // 1 quarter beat in seconds (~127 BPM relaxed swing)
+    const raw = [
+      // "Fly me to the moon"
+      { note: 'C5',  beat: 0.0,   vel: 0.80, hold: 0.66 },
+      { note: 'B4',  beat: 1.58,  vel: 0.70, hold: 0.22 },
+      { note: 'A4',  beat: 2.0,   vel: 0.75, hold: 0.42 },
+      { note: 'G4',  beat: 3.0,   vel: 0.70, hold: 0.42 },
+      { note: 'F4',  beat: 4.0,   vel: 0.77, hold: 1.10 },
+      // "let me play among the stars"
+      { note: 'G4',  beat: 6.58,  vel: 0.68, hold: 0.22 },
+      { note: 'A4',  beat: 7.0,   vel: 0.73, hold: 0.42 },
+      { note: 'C5',  beat: 8.0,   vel: 0.80, hold: 0.66 },
+      { note: 'B4',  beat: 9.58,  vel: 0.72, hold: 0.22 },
+      { note: 'A4',  beat: 10.0,  vel: 0.74, hold: 0.42 },
+      { note: 'G4',  beat: 11.0,  vel: 0.69, hold: 0.42 },
+      { note: 'F4',  beat: 12.0,  vel: 0.72, hold: 0.64 },
+      { note: 'E4',  beat: 13.58, vel: 0.74, hold: 1.05 },
+
+      // "Let me see what spring is like"
+      { note: 'A4',  beat: 16.0,  vel: 0.75, hold: 0.66 },
+      { note: 'G4',  beat: 17.58, vel: 0.68, hold: 0.22 },
+      { note: 'F4',  beat: 18.0,  vel: 0.71, hold: 0.42 },
+      { note: 'E4',  beat: 19.0,  vel: 0.67, hold: 0.42 },
+      { note: 'D4',  beat: 20.0,  vel: 0.73, hold: 0.68 },
+      { note: 'E4',  beat: 21.58, vel: 0.65, hold: 0.22 },
+      { note: 'F4',  beat: 22.0,  vel: 0.68, hold: 0.42 },
+      { note: 'A4',  beat: 23.0,  vel: 0.71, hold: 0.42 },
+
+      // "on Jupiter and Mars" (gentle slowdown & fade-off)
+      { note: 'G#4', beat: 24.0,  vel: 0.68, hold: 0.68 },
+      { note: 'F4',  beat: 25.62, vel: 0.58, hold: 0.24 },
+      { note: 'E4',  beat: 26.15, vel: 0.52, hold: 0.46 },
+      { note: 'D4',  beat: 27.25, vel: 0.44, hold: 0.52 },
+      { note: 'C4',  beat: 28.55, vel: 0.34, hold: 1.45 }
+    ];
+    return raw.map((s) => ({ note: s.note, sec: s.beat * q, vel: s.vel, holdSec: s.hold }));
+  }
+
+  function buildChopinNocturne() {
+    // Chopin - Nocturne in E-flat Major, Op. 9 No. 2 (12/8 Andante dolce e legato, solo RH)
+    const e = 0.44; // 1 eighth pulse in 12/8
+    const raw = [
+      // Pickup Bb3 into Bar 1 singing G4
+      { note: 'Bb3', pulse: 0.0,   vel: 0.54, hold: 0.40 },
+      { note: 'G4',  pulse: 1.0,   vel: 0.78, hold: 1.75 },
+
+      // Graceful unhurried legato turn into beat 3 Eb4
+      { note: 'F4',  pulse: 5.15,  vel: 0.54, hold: 0.26 },
+      { note: 'G4',  pulse: 5.80,  vel: 0.58, hold: 0.26 },
+      { note: 'F4',  pulse: 6.45,  vel: 0.53, hold: 0.26 },
+      { note: 'Eb4', pulse: 7.10,  vel: 0.72, hold: 1.85 },
+      { note: 'Bb3', pulse: 11.95, vel: 0.52, hold: 0.40 },
+
+      // Bar 2: G4 - C4 | high C5 | G4 - Bb4 | Ab4 - G4
+      { note: 'G4',  pulse: 13.0,  vel: 0.73, hold: 0.80 },
+      { note: 'C4',  pulse: 15.0,  vel: 0.58, hold: 0.40 },
+      { note: 'C5',  pulse: 16.0,  vel: 0.82, hold: 1.25 },
+      { note: 'G4',  pulse: 19.0,  vel: 0.67, hold: 0.80 },
+      { note: 'Bb4', pulse: 21.0,  vel: 0.70, hold: 0.40 },
+      { note: 'Ab4', pulse: 22.0,  vel: 0.66, hold: 0.80 },
+      { note: 'G4',  pulse: 24.0,  vel: 0.62, hold: 0.42 },
+
+      // Bar 3: F4 | G4 - D4 | Eb4 ... C4 (ritardando & soft fade-off)
+      { note: 'F4',  pulse: 25.05, vel: 0.65, hold: 1.25 },
+      { note: 'G4',  pulse: 28.25, vel: 0.60, hold: 0.86 },
+      { note: 'D4',  pulse: 30.45, vel: 0.50, hold: 0.52 },
+      { note: 'Eb4', pulse: 31.75, vel: 0.46, hold: 1.45 },
+      { note: 'C4',  pulse: 35.40, vel: 0.32, hold: 1.65 }
+    ];
+    return raw.map((s) => ({ note: s.note, sec: s.pulse * e, vel: s.vel, holdSec: s.hold }));
+  }
+
   const SONGS = {
     lalaland: {
       title: "Mia & Sebastian's Theme",
-      steps: [
-        // Bar 1: Dmaj7 broken left hand + iconic C#4 F#4 G#4 A4 G#4 F#4 waltz melody
-        { note: 'D3',  time: 0,    vel: 0.36, hold: 700 },
-        { note: 'A3',  time: 260,  vel: 0.32, hold: 500 },
-        { note: 'C#4', time: 0,    vel: 0.72, hold: 250 },
-        { note: 'F#4', time: 270,  vel: 0.78, hold: 250 },
-        { note: 'G#4', time: 540,  vel: 0.80, hold: 250 },
-        { note: 'A4',  time: 810,  vel: 0.86, hold: 260 },
-        { note: 'G#4', time: 1080, vel: 0.76, hold: 250 },
-        { note: 'F#4', time: 1350, vel: 0.74, hold: 260 },
-        // Bar 2: lands warmly on D4
-        { note: 'D3',  time: 1640, vel: 0.34, hold: 900 },
-        { note: 'A3',  time: 1940, vel: 0.30, hold: 700 },
-        { note: 'D4',  time: 1640, vel: 0.80, hold: 1150 },
-
-        // Bar 3: C#m7 / A harmony + repeat motif resolving to C#4
-        { note: 'C#3', time: 3020, vel: 0.35, hold: 700 },
-        { note: 'A3',  time: 3300, vel: 0.30, hold: 500 },
-        { note: 'C#4', time: 3020, vel: 0.70, hold: 250 },
-        { note: 'F#4', time: 3290, vel: 0.76, hold: 250 },
-        { note: 'G#4', time: 3560, vel: 0.79, hold: 250 },
-        { note: 'A4',  time: 3830, vel: 0.85, hold: 260 },
-        { note: 'G#4', time: 4100, vel: 0.75, hold: 250 },
-        { note: 'F#4', time: 4370, vel: 0.72, hold: 260 },
-        // Bar 4: lands on C#4
-        { note: 'A2',  time: 4660, vel: 0.34, hold: 900 },
-        { note: 'E3',  time: 4960, vel: 0.30, hold: 700 },
-        { note: 'C#4', time: 4660, vel: 0.76, hold: 1150 },
-
-        // Bar 5: Bm7 -> E7 rising to B4
-        { note: 'B2',  time: 6040, vel: 0.34, hold: 700 },
-        { note: 'F#3', time: 6320, vel: 0.30, hold: 500 },
-        { note: 'C#4', time: 6040, vel: 0.68, hold: 260 },
-        { note: 'F#4', time: 6320, vel: 0.74, hold: 260 },
-        { note: 'G#4', time: 6600, vel: 0.78, hold: 260 },
-        { note: 'A4',  time: 6880, vel: 0.82, hold: 270 },
-        { note: 'B4',  time: 7170, vel: 0.86, hold: 340 },
-        { note: 'A4',  time: 7540, vel: 0.74, hold: 290 },
-
-        // Bar 6-7: Ritardando & gentle decrescendo fade-off
-        { note: 'E3',  time: 7880, vel: 0.30, hold: 900 },
-        { note: 'G#4', time: 7880, vel: 0.68, hold: 420 },
-        { note: 'F#4', time: 8340, vel: 0.60, hold: 450 },
-        { note: 'D4',  time: 8840, vel: 0.50, hold: 520 },
-        { note: 'A2',  time: 9460, vel: 0.24, hold: 1100 },
-        { note: 'E3',  time: 9540, vel: 0.22, hold: 1050 },
-        { note: 'C#4', time: 9620, vel: 0.42, hold: 1100 },
-        { note: 'A4',  time: 10200,vel: 0.26, hold: 1200 }
-      ]
+      steps: buildLaLaLand()
     },
-
     flymoon: {
       title: 'Fly Me to the Moon',
-      steps: [
-        // "Fly me to the moon" (Am7 -> Dm7)
-        { note: 'A2',  time: 0,    vel: 0.38, hold: 700 },
-        { note: 'G3',  time: 40,   vel: 0.32, hold: 650 },
-        { note: 'C5',  time: 0,    vel: 0.84, hold: 480 },
-        { note: 'B4',  time: 520,  vel: 0.74, hold: 260 },
-        { note: 'A4',  time: 820,  vel: 0.78, hold: 380 },
-        { note: 'G4',  time: 1240, vel: 0.72, hold: 340 },
-
-        { note: 'D3',  time: 1640, vel: 0.38, hold: 800 },
-        { note: 'A3',  time: 1680, vel: 0.32, hold: 760 },
-        { note: 'F4',  time: 1640, vel: 0.80, hold: 820 },
-        { note: 'G4',  time: 2520, vel: 0.70, hold: 280 },
-        { note: 'A4',  time: 2840, vel: 0.76, hold: 340 },
-
-        // "let me play among the stars" (G7 -> Cmaj7)
-        { note: 'G3',  time: 3240, vel: 0.36, hold: 700 },
-        { note: 'B3',  time: 3280, vel: 0.30, hold: 660 },
-        { note: 'C5',  time: 3240, vel: 0.82, hold: 420 },
-        { note: 'B4',  time: 3700, vel: 0.76, hold: 340 },
-        { note: 'A4',  time: 4080, vel: 0.74, hold: 340 },
-        { note: 'G4',  time: 4460, vel: 0.70, hold: 300 },
-        { note: 'F4',  time: 4800, vel: 0.68, hold: 280 },
-
-        { note: 'C3',  time: 5140, vel: 0.36, hold: 950 },
-        { note: 'B3',  time: 5190, vel: 0.30, hold: 900 },
-        { note: 'E4',  time: 5140, vel: 0.78, hold: 1100 },
-
-        // "Let me see what spring is like" (Fmaj7 -> Bm7b5)
-        { note: 'F3',  time: 6500, vel: 0.35, hold: 700 },
-        { note: 'A4',  time: 6500, vel: 0.76, hold: 440 },
-        { note: 'G4',  time: 6980, vel: 0.70, hold: 260 },
-        { note: 'F4',  time: 7280, vel: 0.72, hold: 360 },
-        { note: 'E4',  time: 7680, vel: 0.68, hold: 340 },
-
-        { note: 'B2',  time: 8060, vel: 0.32, hold: 760 },
-        { note: 'D4',  time: 8060, vel: 0.74, hold: 720 },
-        { note: 'E4',  time: 8820, vel: 0.64, hold: 280 },
-        { note: 'F4',  time: 9140, vel: 0.66, hold: 320 },
-        { note: 'A4',  time: 9500, vel: 0.70, hold: 380 },
-
-        // "on Jupiter and Mars" (E7 -> Am9 gentle fade-off)
-        { note: 'E3',  time: 9940, vel: 0.32, hold: 800 },
-        { note: 'G#4', time: 9940, vel: 0.68, hold: 520 },
-        { note: 'F4',  time: 10500,vel: 0.58, hold: 300 },
-        { note: 'E4',  time: 10840,vel: 0.52, hold: 380 },
-        { note: 'D4',  time: 11260,vel: 0.45, hold: 420 },
-
-        { note: 'A2',  time: 11760,vel: 0.24, hold: 1200 },
-        { note: 'E3',  time: 11830,vel: 0.22, hold: 1150 },
-        { note: 'C4',  time: 11900,vel: 0.38, hold: 1200 },
-        { note: 'E4',  time: 12020,vel: 0.26, hold: 1100 }
-      ]
+      steps: buildFlyMeToTheMoon()
     },
-
     chopin: {
-      title: 'Chopin - Nocturne in E-flat Major (Op. 9 No. 2)',
-      steps: [
-        // Pickup Bb3 -> Bar 1 in Eb Major (12/8 singing dolce)
-        { note: 'Bb3', time: 0,    vel: 0.58, hold: 380 },
-
-        { note: 'Eb2', time: 430,  vel: 0.34, hold: 850 },
-        { note: 'G3',  time: 830,  vel: 0.26, hold: 480 },
-        { note: 'Bb3', time: 830,  vel: 0.26, hold: 480 },
-        { note: 'G4',  time: 430,  vel: 0.84, hold: 1050 },
-
-        // Expressive turn: F4 G4 F4 Eb4 Bb3 G4
-        { note: 'F4',  time: 1560, vel: 0.66, hold: 170 },
-        { note: 'G4',  time: 1740, vel: 0.70, hold: 170 },
-        { note: 'F4',  time: 1920, vel: 0.66, hold: 200 },
-        { note: 'Eb4', time: 2140, vel: 0.72, hold: 420 },
-        { note: 'Bb3', time: 2600, vel: 0.58, hold: 380 },
-
-        // Bar 2: G4 -> C4 -> leap to high C5 -> G4 -> Bb4 Ab4 G4
-        { note: 'Eb3', time: 3020, vel: 0.32, hold: 780 },
-        { note: 'G4',  time: 3020, vel: 0.78, hold: 640 },
-        { note: 'C4',  time: 3700, vel: 0.64, hold: 380 },
-
-        { note: 'Ab2', time: 4140, vel: 0.34, hold: 850 },
-        { note: 'Eb3', time: 4540, vel: 0.28, hold: 500 },
-        { note: 'C5',  time: 4140, vel: 0.88, hold: 820 },
-        { note: 'G4',  time: 5000, vel: 0.70, hold: 400 },
-
-        { note: 'Bb4', time: 5460, vel: 0.74, hold: 340 },
-        { note: 'Ab4', time: 5840, vel: 0.70, hold: 340 },
-        { note: 'G4',  time: 6220, vel: 0.68, hold: 440 },
-
-        // Bar 3: F4 -> G4 -> D4 -> Eb4 -> soft fading resolution
-        { note: 'Bb2', time: 6720, vel: 0.30, hold: 800 },
-        { note: 'F4',  time: 6720, vel: 0.66, hold: 580 },
-        { note: 'G4',  time: 7340, vel: 0.64, hold: 400 },
-        { note: 'D4',  time: 7780, vel: 0.54, hold: 500 },
-
-        { note: 'Eb2', time: 8360, vel: 0.24, hold: 1200 },
-        { note: 'Bb3', time: 8450, vel: 0.22, hold: 1150 },
-        { note: 'Eb4', time: 8360, vel: 0.48, hold: 1100 },
-        { note: 'C4',  time: 9520, vel: 0.30, hold: 1250 }
-      ]
+      title: 'Nocturne Op. 9 No. 2',
+      steps: buildChopinNocturne()
     }
   };
 
   /* ------------------------------------------------------------------------
-     5. Section Metadata (Panels Live in Semantic HTML inside #shared-panels)
+     5. Section & Sheet-Music Staff Metadata (True Treble Staff Y Positions)
+        Treble lines: E=196, G=182, B=168, D=154, F=140
+        Spaces: D=203, F=189, A=175; Middle C=210 (with ledger line)
      ------------------------------------------------------------------------ */
   const SECTION_META = {
-    overture: { note: 'C4', title: 'Overture' },
-    stage:    { note: 'D4', title: 'Stage' },
-    systems:  { note: 'E4', title: 'Systems' },
-    builds:   { note: 'F4', title: 'Builds' },
-    roots:    { note: 'G4', title: 'Roots' },
-    encore:   { note: 'A4', title: 'Encore' }
+    overture: { note: 'C', staffY: 210, ledger: true,  timeTop: '4',  timeBot: '4', tempo: 'Preludio · Moderato',       title: 'Overture' },
+    stage:    { note: 'D', staffY: 203, ledger: false, timeTop: '3',  timeBot: '4', tempo: 'Valzer · Espressivo',       title: 'Stage' },
+    systems:  { note: 'E', staffY: 196, ledger: false, timeTop: '4',  timeBot: '4', tempo: 'Risoluto · Tempo giusto',   title: 'Systems' },
+    builds:   { note: 'F', staffY: 189, ledger: false, timeTop: '6',  timeBot: '8', tempo: 'Allegretto scherzando',     title: 'Builds' },
+    roots:    { note: 'G', staffY: 182, ledger: false, timeTop: '2',  timeBot: '4', tempo: 'Semplice',                  title: 'Roots' },
+    encore:   { note: 'A', staffY: 175, ledger: false, timeTop: '12', timeBot: '8', tempo: 'Andante cantabile',         title: 'Encore' }
   };
 
   /* ------------------------------------------------------------------------
-     6. State & Interactive Wiring
+     6. DOM & Interactive Controller
      ------------------------------------------------------------------------ */
   const piano = new PianoEngine();
   const stringsViz = new StringsVisualizer(document.getElementById('strings-canvas'));
 
   const rootHtml = document.documentElement;
-  const sharedPanels = document.getElementById('shared-panels');
-  const standViewport = document.getElementById('stand-viewport');
-  const standReadout = document.getElementById('stand-readout');
   const diveBody = document.getElementById('dive-body');
   const diveNotePill = document.getElementById('dive-note-pill');
+  const diveRipple = document.getElementById('dive-ripple');
   const fallboardStatus = document.getElementById('fallboard-status');
 
-  const btnVoicing = document.getElementById('btn-voicing');
-  const voicingLabel = document.getElementById('voicing-label');
+  const staffNoteGroup = document.getElementById('active-staff-note');
+  const staffLedger = document.getElementById('active-staff-ledger');
+  const staffTempoMark = document.getElementById('staff-tempo-mark');
+  const timeTopTreble = document.getElementById('staff-time-top-treble');
+  const timeBotTreble = document.getElementById('staff-time-bot-treble');
+  const timeTopBass = document.getElementById('staff-time-top-bass');
+  const timeBotBass = document.getElementById('staff-time-bot-bass');
+
   const btnSustain = document.getElementById('btn-sustain');
   const btnTheme = document.getElementById('btn-theme');
   const themeLabel = document.getElementById('theme-label');
@@ -541,18 +532,18 @@
 
   let freePlayLocked = false;
   let activeSongKey = null;
-  let songTimers = [];
+  let songUiTimers = [];
 
-  if (sharedPanels) {
-    sharedPanels.querySelectorAll('.tone-chip').forEach((chip) => {
+  // Bind interactive chips, inline Doc clip, and email copy inside panels
+  if (diveBody) {
+    diveBody.querySelectorAll('.tone-chip').forEach((chip) => {
       chip.addEventListener('click', () => {
         const freq = parseFloat(chip.dataset.chipFreq || '440');
         piano.playNote(freq, 0.68);
-        stringsViz.strike(Math.floor(Math.random() * 13), 0.65);
       });
     });
 
-    sharedPanels.querySelectorAll('[data-play-doc]').forEach((watchBtn) => {
+    diveBody.querySelectorAll('[data-play-doc]').forEach((watchBtn) => {
       watchBtn.addEventListener('click', () => {
         const videoId = watchBtn.dataset.playDoc || 'UmP8oyt6SbY';
         const card = watchBtn.closest('.mini-stage-card');
@@ -571,7 +562,7 @@
       });
     });
 
-    sharedPanels.querySelectorAll('[data-copy-email]').forEach((copyBtn) => {
+    diveBody.querySelectorAll('[data-copy-email]').forEach((copyBtn) => {
       copyBtn.addEventListener('click', async () => {
         const email = copyBtn.dataset.copyEmail || 'tony.chen.swe@gmail.com';
         try {
@@ -584,8 +575,8 @@
           document.execCommand('copy');
           t.remove();
         }
-        piano.playNote(523.25, 0.6);
-        setTimeout(() => piano.playNote(659.25, 0.65), 100);
+        piano.playNote(523.25, 0.58, 0);
+        piano.playNote(659.25, 0.64, 0.11);
         const span = copyBtn.querySelector('span');
         if (span) {
           span.textContent = `Copied ${email}`;
@@ -595,22 +586,44 @@
     });
   }
 
-  function dockSharedPanels() {
-    if (!sharedPanels) return;
-    const isDive = rootHtml.getAttribute('data-layout') === 'dive';
-    const host = isDive ? diveBody : standViewport;
-    if (host && sharedPanels.parentElement !== host) {
-      host.appendChild(sharedPanels);
+  function updateSheetMusicBackdrop(sec) {
+    if (staffNoteGroup) {
+      staffNoteGroup.setAttribute('transform', `translate(262, ${sec.staffY})`);
+    }
+    if (staffLedger) {
+      staffLedger.style.display = sec.ledger ? 'block' : 'none';
+    }
+    if (staffTempoMark) {
+      staffTempoMark.textContent = sec.tempo;
+    }
+    if (timeTopTreble) timeTopTreble.textContent = sec.timeTop;
+    if (timeBotTreble) timeBotTreble.textContent = sec.timeBot;
+    if (timeTopBass) timeTopBass.textContent = sec.timeTop;
+    if (timeBotBass) timeBotBass.textContent = sec.timeBot;
+  }
+
+  function triggerDiveRipple(originEl) {
+    if (originEl) {
+      const rect = originEl.getBoundingClientRect();
+      const pctX = ((rect.left + rect.width / 2) / Math.max(1, window.innerWidth)) * 100;
+      rootHtml.style.setProperty('--dive-origin-x', `${pctX.toFixed(1)}%`);
+    }
+    if (diveRipple && !rootHtml.classList.contains('is-dived')) {
+      diveRipple.classList.remove('is-rippling');
+      // Trigger reflow so animation restarts cleanly
+      void diveRipple.offsetWidth;
+      diveRipple.classList.add('is-rippling');
     }
   }
 
-  function renderSection(sectionId, diveNow = false) {
+  function diveIntoSection(sectionId, originEl = null) {
     const sec = SECTION_META[sectionId];
-    if (!sec || !sharedPanels) return;
+    if (!sec || !diveBody) return;
 
-    dockSharedPanels();
+    triggerDiveRipple(originEl);
+    updateSheetMusicBackdrop(sec);
 
-    sharedPanels.querySelectorAll('.note-panel').forEach((panel) => {
+    diveBody.querySelectorAll('.note-panel').forEach((panel) => {
       panel.hidden = panel.dataset.panel !== sectionId;
     });
 
@@ -618,80 +631,57 @@
       diveNotePill.textContent = `${sec.note} · ${sec.title}`;
     }
 
-    document.querySelectorAll('.stand-tab').forEach((tab) => {
+    document.querySelectorAll('.note-tab').forEach((tab) => {
       tab.classList.toggle('is-active', tab.dataset.openSection === sectionId);
     });
 
-    allKeyBtns.forEach((k) => {
-      k.classList.toggle('is-selected-note', k.dataset.section === sectionId);
-    });
-
-    if (diveNow && rootHtml.getAttribute('data-layout') === 'dive') {
-      rootHtml.classList.add('is-dived');
-    }
+    rootHtml.classList.add('is-dived');
   }
 
   function exitDive() {
     rootHtml.classList.remove('is-dived');
-    setTimeout(() => stringsViz.resize(), 60);
+    setTimeout(() => stringsViz.resize(), 80);
   }
 
-  function setLayoutMode(mode) {
-    rootHtml.setAttribute('data-layout', mode);
-    rootHtml.classList.remove('is-dived');
-    dockSharedPanels();
-    document.querySelectorAll('.compare-btn').forEach((b) => {
-      b.classList.toggle('is-selected', b.dataset.setLayout === mode);
-    });
-    setTimeout(() => stringsViz.resize(), 60);
+  function updateFallboardNote(normNote) {
+    const clean = CLEAN_NOTE_LABEL[normNote];
+    const freq = PITCHES[normNote];
+    if (!clean || !freq || !fallboardStatus || activeSongKey) return;
+    const modeText = piano.muted ? 'MUTED' : 'CONCERT GRAND';
+    fallboardStatus.textContent = `NOTE ${clean} · ${freq.toFixed(1)} HZ · ${modeText}`;
   }
 
-  function updateReadout(noteName) {
-    const freq = PITCHES[noteName];
-    if (!freq) return;
-    const modeText = piano.muted ? 'Muted' : (piano.voicing === 'jazz' ? 'Jazz' : 'Grand');
-    if (standReadout) {
-      standReadout.textContent = `${noteName} · ${freq.toFixed(1)} Hz · ${modeText}`;
-    }
-    if (fallboardStatus && !activeSongKey) {
-      fallboardStatus.textContent = `${noteName} · ${freq.toFixed(1)} HZ · ${modeText.toUpperCase()}`;
-    }
-  }
-
-  function animateVisibleKey(noteName, holdMs = 210) {
-    const norm = VISIBLE_KEY_NORMALIZE[noteName];
-    if (!norm) return;
-    const btn = keyByNote.get(norm);
+  function animateVisibleKey(normNote, holdMs = 220) {
+    const btn = keyByNote.get(normNote);
     if (!btn) return;
     btn.classList.add('is-pressed');
     setTimeout(() => btn.classList.remove('is-pressed'), holdMs);
   }
 
-  function strikePitch(noteName, velocity = 0.78, holdMs = 220) {
+  function strikeImmediate(noteName, velocity = 0.78, holdMs = 230) {
     const freq = PITCHES[noteName];
     if (!freq) return;
-    piano.playNote(freq, velocity);
+    piano.playNote(freq, velocity, 0, false);
 
     const norm = VISIBLE_KEY_NORMALIZE[noteName];
-    if (norm !== undefined) {
+    if (norm) {
       animateVisibleKey(norm, holdMs);
       stringsViz.strike(STRING_INDEX[norm] || 0, velocity);
-      updateReadout(norm);
-    } else {
-      stringsViz.strike(0, velocity * 0.6);
+      updateFallboardNote(norm);
     }
   }
 
   /* ------------------------------------------------------------------------
-     7. Song Snippet Playback (Click to Play, Click Again to Stop)
+     7. Hardware-Clocked Favorite Piece Playback
      ------------------------------------------------------------------------ */
   function stopSong() {
-    songTimers.forEach((id) => clearTimeout(id));
-    songTimers = [];
+    songUiTimers.forEach((id) => clearTimeout(id));
+    songUiTimers = [];
+    piano.cancelScheduledSongVoices();
     activeSongKey = null;
     document.querySelectorAll('.song-btn').forEach((b) => b.classList.remove('is-playing'));
     if (fallboardStatus) {
-      fallboardStatus.textContent = 'C4 - C5 · PURE KEYS';
+      fallboardStatus.textContent = 'CONCERT GRAND';
     }
   }
 
@@ -704,6 +694,7 @@
     if (!song) return;
 
     stopSong();
+    piano.init();
     activeSongKey = songKey;
 
     const btn = document.querySelector(`.song-btn[data-song="${songKey}"]`);
@@ -712,38 +703,58 @@
       fallboardStatus.textContent = `PLAYING · ${song.title.toUpperCase()}`;
     }
 
-    let maxEnd = 0;
+    const leadInSec = 0.05;
+    let maxEndSec = 0;
+
+    // Schedule all audio notes on Web Audio's hardware clock for zero rhythm jitter
     song.steps.forEach((step) => {
-      maxEnd = Math.max(maxEnd, step.time + step.hold);
-      const tId = setTimeout(() => {
-        strikePitch(step.note, step.vel, step.hold);
-      }, step.time);
-      songTimers.push(tId);
+      const freq = PITCHES[step.note];
+      if (!freq) return;
+
+      const startSec = leadInSec + step.sec;
+      maxEndSec = Math.max(maxEndSec, startSec + step.holdSec);
+
+      piano.playNote(freq, step.vel, startSec, true);
+
+      // Sync visual key press & string shimmer
+      const norm = VISIBLE_KEY_NORMALIZE[step.note];
+      const uiTimer = setTimeout(() => {
+        if (norm) {
+          animateVisibleKey(norm, Math.max(180, step.holdSec * 880));
+          stringsViz.strike(STRING_INDEX[norm] || 0, step.vel);
+        } else {
+          stringsViz.strike(0, step.vel * 0.55);
+        }
+      }, startSec * 1000);
+      songUiTimers.push(uiTimer);
     });
 
-    const doneId = setTimeout(() => {
-      stopSong();
-    }, maxEnd + 200);
-    songTimers.push(doneId);
+    const endTimer = setTimeout(() => {
+      activeSongKey = null;
+      piano.scheduledSongGains = [];
+      document.querySelectorAll('.song-btn').forEach((b) => b.classList.remove('is-playing'));
+      if (fallboardStatus) {
+        fallboardStatus.textContent = 'CONCERT GRAND';
+      }
+    }, (maxEndSec + 0.6) * 1000);
+    songUiTimers.push(endTimer);
   }
 
   /* ------------------------------------------------------------------------
-     8. Event Listeners (Zero Mode Switching on Piano Keys!)
+     8. Event Listeners
      ------------------------------------------------------------------------ */
-  // Mouse / touch on piano keys: pure sound + optional section open (if labeled & not in Free Play)
   allKeyBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       if (activeSongKey) stopSong();
-      const note = btn.dataset.note;
-      strikePitch(note, 0.80, 240);
+      strikeImmediate(btn.dataset.note, 0.80, 240);
 
       if (!freePlayLocked && btn.dataset.section) {
-        renderSection(btn.dataset.section, true);
+        diveIntoSection(btn.dataset.section, btn);
       }
     });
   });
 
-  // Physical laptop keyboard (A W S E D F T G Y H U J K): 100% pure musical playing, never flips modes or sections!
+  // Physical laptop keyboard (A W S E D F T G Y H U J K): pure musical playing
   const heldKeys = new Set();
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && rootHtml.classList.contains('is-dived')) {
@@ -755,7 +766,6 @@
     const tag = document.activeElement ? document.activeElement.tagName : '';
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
-    // Optional momentary damper sustain on Spacebar when not focused on a button
     if (e.code === 'Space' && tag !== 'BUTTON' && tag !== 'A') {
       e.preventDefault();
       piano.momentaryPedal = true;
@@ -771,7 +781,7 @@
 
     heldKeys.add(k);
     if (activeSongKey) stopSong();
-    strikePitch(btn.dataset.note, 0.78, 230);
+    strikeImmediate(btn.dataset.note, 0.78, 230);
   });
 
   window.addEventListener('keyup', (e) => {
@@ -783,17 +793,16 @@
     heldKeys.delete(e.key.toLowerCase());
   });
 
-  // Section Tabs (in Music Stand & Note Dive footer)
+  // Note Dive bottom switcher pills
   document.querySelectorAll('[data-open-section]').forEach((tab) => {
     tab.addEventListener('click', () => {
       const secId = tab.dataset.openSection;
       const tabNote = tab.dataset.tabNote;
-      if (tabNote) strikePitch(tabNote, 0.74, 220);
-      renderSection(secId, true);
+      if (tabNote) strikeImmediate(tabNote, 0.74, 220);
+      diveIntoSection(secId, null);
     });
   });
 
-  // Exit Note Dive
   if (btnExitDive) {
     btnExitDive.addEventListener('click', () => exitDive());
   }
@@ -806,37 +815,12 @@
     });
   }
 
-  // Compare Layout Switcher (Option 1: Music Stand vs. Option 2: Note Dive)
-  document.querySelectorAll('[data-set-layout]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      setLayoutMode(btn.dataset.setLayout);
-    });
-  });
-
-  // Free Play Lock Toggle
   if (btnFreeplay) {
     btnFreeplay.addEventListener('click', () => {
       freePlayLocked = !freePlayLocked;
       btnFreeplay.setAttribute('aria-pressed', String(freePlayLocked));
       const span = btnFreeplay.querySelector('span');
       if (span) span.textContent = freePlayLocked ? 'Free Play: On' : 'Free Play: Off';
-    });
-  }
-
-  // Top Bar Controls: Grand vs. Jazz, Sustain, Night vs. Ivory, Mute
-  if (btnVoicing) {
-    btnVoicing.addEventListener('click', () => {
-      piano.voicing = piano.voicing === 'grand' ? 'jazz' : 'grand';
-      piano.updateMix();
-      const isJazz = piano.voicing === 'jazz';
-      btnVoicing.setAttribute('aria-pressed', String(isJazz));
-      if (voicingLabel) voicingLabel.textContent = isJazz ? 'Jazz' : 'Grand';
-      // Play a quick tastefully voiced chord preview so the user hears Grand vs. Jazz immediately
-      if (isJazz) {
-        ['C4', 'E4', 'G4', 'B4'].forEach((n, i) => setTimeout(() => strikePitch(n, 0.62, 320), i * 55));
-      } else {
-        ['C4', 'G4', 'C5'].forEach((n, i) => setTimeout(() => strikePitch(n, 0.65, 320), i * 55));
-      }
     });
   }
 
@@ -861,19 +845,16 @@
   if (btnMute) {
     btnMute.addEventListener('click', () => {
       piano.muted = !piano.muted;
+      if (piano.muted && activeSongKey) stopSong();
       const soundOn = !piano.muted;
       btnMute.setAttribute('aria-pressed', String(soundOn));
       if (muteLabel) muteLabel.textContent = soundOn ? 'Sound On' : 'Muted';
     });
   }
 
-  // 3 Song Snippet Buttons
   document.querySelectorAll('.song-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       toggleSong(btn.dataset.song);
     });
   });
-
-  // Initial render
-  renderSection('overture', false);
 })();

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="night" data-layout="stand">
+<html lang="en" data-theme="night">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -11,7 +11,7 @@
   <meta property="og:title" content="Tony Chen | Software Engineer &amp; Pianist" />
   <meta
     property="og:description"
-    content="Interactive piano portfolio of Tony Chen. Press a note to explore."
+    content="Interactive piano portfolio of Tony Chen. Press a note to dive in."
   />
   <meta property="og:type" content="website" />
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
@@ -19,14 +19,114 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 
 <body>
-  <!-- Sticky Top Console (All switches separated cleanly from the piano keys) -->
+  <!-- Spatial Dive Ripple -->
+  <div class="dive-ripple" id="dive-ripple" aria-hidden="true"></div>
+
+  <!-- Living Engraved Sheet-Music Grand Staff Backdrop (Revealed on Note Dive) -->
+  <div class="sheet-music-backdrop" id="sheet-music-backdrop" aria-hidden="true">
+    <svg class="sheet-svg" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMid slice">
+      <!-- Piano Accolade Brace & Left System Bar -->
+      <path
+        d="M 86 140 C 68 152, 74 222, 58 243 C 74 264, 68 334, 86 346 C 74 330, 80 264, 66 243 C 80 222, 74 156, 86 140 Z"
+        class="staff-glyph"
+      />
+      <line x1="92" y1="140" x2="92" y2="346" class="staff-barline" />
+
+      <!-- Tempo / Expression Marking -->
+      <text x="195" y="114" class="staff-tempo-mark" id="staff-tempo-mark">Andante cantabile</text>
+
+      <!-- 5-Line Treble Staff (y = 140, 154, 168, 182, 196) -->
+      <g id="treble-staff-lines">
+        <line x1="92" y1="140" x2="1365" y2="140" class="staff-line" />
+        <line x1="92" y1="154" x2="1365" y2="154" class="staff-line" />
+        <line x1="92" y1="168" x2="1365" y2="168" class="staff-line" />
+        <line x1="92" y1="182" x2="1365" y2="182" class="staff-line" />
+        <line x1="92" y1="196" x2="1365" y2="196" class="staff-line" />
+      </g>
+
+      <!-- 5-Line Bass Staff (y = 290, 304, 318, 332, 346) -->
+      <g id="bass-staff-lines">
+        <line x1="92" y1="290" x2="1365" y2="290" class="staff-line" />
+        <line x1="92" y1="304" x2="1365" y2="304" class="staff-line" />
+        <line x1="92" y1="318" x2="1365" y2="318" class="staff-line" />
+        <line x1="92" y1="332" x2="1365" y2="332" class="staff-line" />
+        <line x1="92" y1="346" x2="1365" y2="346" class="staff-line" />
+      </g>
+
+      <!-- Measure Barlines & Final Double Bar -->
+      <line x1="460" y1="140" x2="460" y2="346" class="staff-barline" />
+      <line x1="910" y1="140" x2="910" y2="346" class="staff-barline" />
+      <line x1="1357" y1="140" x2="1357" y2="346" class="staff-barline" />
+      <line x1="1364" y1="140" x2="1364" y2="346" class="staff-double-bar" />
+
+      <!-- Vector Engraved Treble Clef (G-Clef curling around G line y=182) -->
+      <g transform="translate(106, 115) scale(1.05)">
+        <path
+          d="M 24 96 C 24 104, 14 106, 12 99 C 10 93, 18 89, 21 94 C 17 95, 16 100, 20 100 C 22 100, 22 96, 22 91 L 22 14 C 22 4, 32 2, 35 12 C 38 22, 26 35, 14 48 C 4 59, 4 76, 19 81 C 33 85, 42 74, 40 62 C 38 50, 25 46, 18 55 C 13 61, 16 70, 24 72 C 20 73, 12 67, 14 57 C 17 44, 36 42, 43 56 C 48 68, 40 86, 22 85 L 24 96 Z"
+          class="staff-glyph"
+        />
+      </g>
+
+      <!-- Vector Engraved Bass Clef (F-Clef centered on F line y=304) -->
+      <g transform="translate(108, 286)">
+        <path
+          d="M 12 18 C 12 10, 20 5, 29 7 C 39 9, 43 20, 38 31 C 33 43, 20 52, 9 57 C 18 50, 29 41, 33 29 C 36 19, 32 11, 25 11 C 19 11, 17 15, 20 17 C 23 19, 22 24, 17 24 C 13 24, 12 21, 12 18 Z"
+          class="staff-glyph"
+        />
+        <circle cx="47" cy="12" r="2.6" class="staff-glyph" />
+        <circle cx="47" cy="24" r="2.6" class="staff-glyph" />
+      </g>
+
+      <!-- Dynamic Time Signature on Both Staves -->
+      <g id="time-signature-group">
+        <text x="186" y="166" class="staff-time-sig" id="staff-time-top-treble">4</text>
+        <text x="186" y="195" class="staff-time-sig" id="staff-time-bot-treble">4</text>
+        <text x="186" y="316" class="staff-time-sig" id="staff-time-top-bass">4</text>
+        <text x="186" y="345" class="staff-time-sig" id="staff-time-bot-bass">4</text>
+      </g>
+
+      <!-- Expressive Engraved Phrase Slurs & Subtle Background Notes -->
+      <path d="M 248 158 C 360 116, 780 114, 1180 156" class="staff-slur" />
+      <path d="M 248 336 C 460 374, 880 372, 1260 330" class="staff-slur" />
+
+      <!-- Subtle Supporting Measure Notes (Ambient Engraving) -->
+      <g opacity="0.7">
+        <ellipse cx="360" cy="182" rx="7.5" ry="5.4" transform="rotate(-18 360 182)" class="staff-ghost-note" />
+        <line x1="366.5" y1="180" x2="366.5" y2="142" class="staff-ghost-stem" />
+
+        <ellipse cx="1040" cy="168" rx="7.5" ry="5.4" transform="rotate(-18 1040 168)" class="staff-ghost-note" />
+        <line x1="1046.5" y1="166" x2="1046.5" y2="128" class="staff-ghost-stem" />
+
+        <ellipse cx="1195" cy="175" rx="7.5" ry="5.4" transform="rotate(-18 1195 175)" class="staff-ghost-note" />
+        <line x1="1201.5" y1="173" x2="1201.5" y2="135" class="staff-ghost-stem" />
+
+        <!-- Left-hand arpeggio contour on bass staff -->
+        <ellipse cx="260" cy="332" rx="7.2" ry="5.2" transform="rotate(-18 260 332)" class="staff-ghost-note" />
+        <line x1="266.5" y1="330" x2="266.5" y2="294" class="staff-ghost-stem" />
+        <ellipse cx="345" cy="311" rx="7.2" ry="5.2" transform="rotate(-18 345 311)" class="staff-ghost-note" />
+        <line x1="351.5" y1="309" x2="351.5" y2="274" class="staff-ghost-stem" />
+        <ellipse cx="1115" cy="318" rx="7.2" ry="5.2" transform="rotate(-18 1115 318)" class="staff-ghost-note" />
+        <line x1="1121.5" y1="316" x2="1121.5" y2="280" class="staff-ghost-stem" />
+      </g>
+
+      <!-- Active Illuminated Note on its True Treble Staff Position -->
+      <g id="active-staff-note" class="active-staff-note-group" transform="translate(262, 210)">
+        <circle cx="0" cy="0" r="21" class="active-staff-halo" />
+        <line x1="-14" y1="0" x2="14" y2="0" class="active-staff-ledger" id="active-staff-ledger" />
+        <ellipse cx="0" cy="0" rx="8.5" ry="6.1" transform="rotate(-18)" class="active-staff-head" />
+        <line x1="7.5" y1="-2" x2="7.5" y2="-44" class="active-staff-stem" />
+      </g>
+    </svg>
+  </div>
+
+  <!-- Sticky Top Console (Clean Concert Grand Only) -->
   <header class="top-bar">
     <div class="container top-bar-inner">
       <a href="#top" class="brand-mark" id="brand-home-link">
@@ -34,29 +134,7 @@
         <span class="brand-sub">Toronto</span>
       </a>
 
-      <!-- Live Comparison Switcher between Option 1 & Option 2 -->
-      <div class="compare-switcher" role="group" aria-label="Compare layout concepts">
-        <span class="compare-tag">Compare:</span>
-        <button type="button" class="compare-btn is-selected" id="layout-stand" data-set-layout="stand">
-          1. Music Stand
-        </button>
-        <button type="button" class="compare-btn" id="layout-dive" data-set-layout="dive">
-          2. Note Dive
-        </button>
-      </div>
-
       <div class="console-controls" role="toolbar" aria-label="Sound and stage controls">
-        <button
-          type="button"
-          class="ctrl-btn"
-          id="btn-voicing"
-          aria-pressed="false"
-          title="Switch between Concert Grand and Jazz Club piano sound"
-        >
-          <span class="ctrl-dot"></span>
-          <span id="voicing-label">Grand</span>
-        </button>
-
         <button
           type="button"
           class="ctrl-btn"
@@ -72,7 +150,7 @@
           class="ctrl-btn"
           id="btn-theme"
           aria-pressed="false"
-          title="Switch Night and Ivory stage lighting"
+          title="Switch Night and Ivory sheet-music lighting"
         >
           <span id="theme-label">Night</span>
         </button>
@@ -92,44 +170,245 @@
 
   <main class="concert-stage" id="top">
     <div class="container">
-      <!-- Minimalist Intro (Visible on Option 2 Note Dive landing screen) -->
-      <div class="stage-intro" id="stage-intro">
-        <h1>Tony Chen</h1>
-        <p>Senior Software Engineer &amp; Pianist in Toronto. Press a labeled key to dive in.</p>
-      </div>
-
-      <!-- Option 1: The Music Stand (Single-screen panel resting above the keys) -->
-      <section class="music-stand" id="music-stand" aria-label="Active Movement">
-        <div class="stand-topbar">
-          <div class="stand-tabs" role="tablist" aria-label="Sections">
-            <button type="button" class="stand-tab is-active" data-open-section="overture" data-tab-note="C4">
-              <span class="stand-tab-note">C</span><span>Overture</span>
-            </button>
-            <button type="button" class="stand-tab" data-open-section="stage" data-tab-note="D4">
-              <span class="stand-tab-note">D</span><span>Stage</span>
-            </button>
-            <button type="button" class="stand-tab" data-open-section="systems" data-tab-note="E4">
-              <span class="stand-tab-note">E</span><span>Systems</span>
-            </button>
-            <button type="button" class="stand-tab" data-open-section="builds" data-tab-note="F4">
-              <span class="stand-tab-note">F</span><span>Builds</span>
-            </button>
-            <button type="button" class="stand-tab" data-open-section="roots" data-tab-note="G4">
-              <span class="stand-tab-note">G</span><span>Roots</span>
-            </button>
-            <button type="button" class="stand-tab" data-open-section="encore" data-tab-note="A4">
-              <span class="stand-tab-note">A</span><span>Encore</span>
-            </button>
-          </div>
-          <span class="stand-pitch-label" id="stand-readout">C4 · 261.6 Hz · Grand</span>
+      <!-- Landing Piano Stage -->
+      <div class="piano-home-stage" id="piano-home-stage">
+        <div class="stage-intro">
+          <h1>Tony Chen</h1>
+          <p>Senior Software Engineer &amp; Pianist in Toronto. Press a labeled key to dive into a note.</p>
         </div>
 
-        <div class="stand-viewport" id="stand-viewport">
-          <div id="shared-panels" style="width: 100%;">
-            <!-- C4: Overture -->
+        <div class="grand-octave-shell" id="grand-octave">
+          <div class="strings-deck">
+            <canvas id="strings-canvas" aria-hidden="true"></canvas>
+            <div class="fallboard-plate">
+              <span id="fallboard-status">CONCERT GRAND</span>
+              <button
+                type="button"
+                class="freeplay-toggle"
+                id="btn-freeplay"
+                aria-pressed="false"
+                title="Lock note diving when clicking keys so you can play freely with the mouse"
+              >
+                <span>Free Play: Off</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="crimson-felt" aria-hidden="true"></div>
+
+          <div class="keyboard-bed" role="group" aria-label="Playable Piano Octave">
+            <div class="white-keys">
+              <button
+                type="button"
+                class="piano-key white-key"
+                id="key-C4"
+                data-note="C4"
+                data-display="C"
+                data-section="overture"
+                data-key="a"
+              >
+                <span class="key-shortcut">A</span>
+                <span class="key-section-label">Overture</span>
+                <span class="key-note-name">C</span>
+              </button>
+
+              <button
+                type="button"
+                class="piano-key white-key"
+                id="key-D4"
+                data-note="D4"
+                data-display="D"
+                data-section="stage"
+                data-key="s"
+              >
+                <span class="key-shortcut">S</span>
+                <span class="key-section-label">Stage</span>
+                <span class="key-note-name">D</span>
+              </button>
+
+              <button
+                type="button"
+                class="piano-key white-key"
+                id="key-E4"
+                data-note="E4"
+                data-display="E"
+                data-section="systems"
+                data-key="d"
+              >
+                <span class="key-shortcut">D</span>
+                <span class="key-section-label">Systems</span>
+                <span class="key-note-name">E</span>
+              </button>
+
+              <button
+                type="button"
+                class="piano-key white-key"
+                id="key-F4"
+                data-note="F4"
+                data-display="F"
+                data-section="builds"
+                data-key="f"
+              >
+                <span class="key-shortcut">F</span>
+                <span class="key-section-label">Builds</span>
+                <span class="key-note-name">F</span>
+              </button>
+
+              <button
+                type="button"
+                class="piano-key white-key"
+                id="key-G4"
+                data-note="G4"
+                data-display="G"
+                data-section="roots"
+                data-key="g"
+              >
+                <span class="key-shortcut">G</span>
+                <span class="key-section-label">Roots</span>
+                <span class="key-note-name">G</span>
+              </button>
+
+              <button
+                type="button"
+                class="piano-key white-key"
+                id="key-A4"
+                data-note="A4"
+                data-display="A"
+                data-section="encore"
+                data-key="h"
+              >
+                <span class="key-shortcut">H</span>
+                <span class="key-section-label">Encore</span>
+                <span class="key-note-name">A</span>
+              </button>
+
+              <button
+                type="button"
+                class="piano-key white-key"
+                id="key-B4"
+                data-note="B4"
+                data-display="B"
+                data-key="j"
+              >
+                <span class="key-shortcut">J</span>
+                <span class="key-section-label">&nbsp;</span>
+                <span class="key-note-name">B</span>
+              </button>
+
+              <button
+                type="button"
+                class="piano-key white-key"
+                id="key-C5"
+                data-note="C5"
+                data-display="C"
+                data-key="k"
+              >
+                <span class="key-shortcut">K</span>
+                <span class="key-section-label">&nbsp;</span>
+                <span class="key-note-name">C</span>
+              </button>
+            </div>
+
+            <!-- 5 Pure Musical Black Keys -->
+            <div class="black-keys">
+              <button
+                type="button"
+                class="piano-key black-key"
+                id="key-Cs4"
+                data-note="C#4"
+                data-display="C#"
+                data-key="w"
+              >
+                <span class="key-shortcut">W</span>
+                <span class="black-key-note">C#</span>
+              </button>
+
+              <button
+                type="button"
+                class="piano-key black-key"
+                id="key-Ds4"
+                data-note="D#4"
+                data-display="Eb"
+                data-key="e"
+              >
+                <span class="key-shortcut">E</span>
+                <span class="black-key-note">Eb</span>
+              </button>
+
+              <button
+                type="button"
+                class="piano-key black-key"
+                id="key-Fs4"
+                data-note="F#4"
+                data-display="F#"
+                data-key="t"
+              >
+                <span class="key-shortcut">T</span>
+                <span class="black-key-note">F#</span>
+              </button>
+
+              <button
+                type="button"
+                class="piano-key black-key"
+                id="key-Gs4"
+                data-note="G#4"
+                data-display="Ab"
+                data-key="y"
+              >
+                <span class="key-shortcut">Y</span>
+                <span class="black-key-note">Ab</span>
+              </button>
+
+              <button
+                type="button"
+                class="piano-key black-key"
+                id="key-As4"
+                data-note="A#4"
+                data-display="Bb"
+                data-key="u"
+              >
+                <span class="key-shortcut">U</span>
+                <span class="black-key-note">Bb</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- My Fav Pieces Bar -->
+          <div class="piano-console-bar">
+            <div class="song-bar">
+              <span class="song-bar-label">My fav pieces:</span>
+              <button type="button" class="song-btn" id="song-lalaland" data-song="lalaland">
+                <span>&#9835; Mia &amp; Sebastian's Theme</span>
+              </button>
+              <button type="button" class="song-btn" id="song-flymoon" data-song="flymoon">
+                <span>&#9835; Fly Me to the Moon</span>
+              </button>
+              <button type="button" class="song-btn" id="song-chopin" data-song="chopin">
+                <span>&#9835; Nocturne Op. 9 No. 2</span>
+              </button>
+            </div>
+            <p class="console-hint">
+              Play on keyboard: <strong>A W S E D F T G Y H U J K</strong>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Note Dive Room (Floats Over the Living Sheet-Music Score) -->
+      <section class="dive-overlay" id="dive-overlay" aria-label="Note Detail Room">
+        <div class="dive-card">
+          <div class="dive-header">
+            <button type="button" class="btn-back-piano" id="btn-exit-dive">
+              <span>&#8592; Back to Piano (Esc)</span>
+            </button>
+            <span class="dive-note-pill" id="dive-note-pill">C · Overture</span>
+          </div>
+
+          <div class="dive-body" id="dive-body">
+            <!-- C: Overture -->
             <article class="note-panel panel-split" data-panel="overture">
               <div>
-                <p class="panel-kicker">C4 · Overture</p>
+                <p class="panel-kicker">Note C · Overture</p>
                 <h2 class="panel-heading">Hey, I'm Tony.</h2>
                 <p class="panel-text">
                   Senior Software Engineer in Toronto and M.S. Computer Science student at Georgia Tech. Outside of work, I spend most of my free time at the piano.
@@ -151,9 +430,9 @@
               </div>
             </article>
 
-            <!-- D4: Stage & Screen -->
+            <!-- D: Stage & Screen -->
             <article class="note-panel" data-panel="stage" hidden>
-              <p class="panel-kicker" style="margin-bottom: 0.65rem;">D4 · Stage &amp; Screen</p>
+              <p class="panel-kicker" style="margin-bottom: 0.65rem;">Note D · Stage &amp; Screen</p>
               <div class="mini-stage-grid">
                 <div class="mini-stage-card">
                   <div class="mini-stage-thumb">
@@ -184,10 +463,10 @@
               </div>
             </article>
 
-            <!-- E4: Systems -->
+            <!-- E: Systems -->
             <article class="note-panel panel-split" data-panel="systems" hidden>
               <div>
-                <p class="panel-kicker">E4 · Systems</p>
+                <p class="panel-kicker">Note E · Systems</p>
                 <h2 class="panel-heading">PointClickCare</h2>
                 <p class="panel-text">
                   Senior Software Engineer building core backend services, high-volume clinical APIs, and AI code-migration workflows. Full technical details live on my resume.
@@ -214,30 +493,22 @@
               </div>
             </article>
 
-            <!-- F4: Builds -->
+            <!-- F: Builds (GlideGuide removed -> clean 3-card row) -->
             <article class="note-panel" data-panel="builds" hidden>
-              <p class="panel-kicker" style="margin-bottom: 0.6rem;">F4 · Selected Builds</p>
+              <p class="panel-kicker" style="margin-bottom: 0.65rem;">Note F · Selected Builds</p>
               <div class="mini-builds-grid">
                 <a href="https://finalyze-ai-olive.vercel.app/" target="_blank" rel="noopener noreferrer" class="mini-build-link">
                   <div class="mini-build-top">
                     <span class="mini-build-name">Finalyze</span>
-                    <span class="mini-build-tag">Gemini · Next.js &#8599;</span>
+                    <span class="mini-build-tag">Gemini &#8599;</span>
                   </div>
                   <p class="mini-build-desc">AI spending categorization and visual trends from bank statements.</p>
-                </a>
-
-                <a href="https://glideguide.vercel.app" target="_blank" rel="noopener noreferrer" class="mini-build-link">
-                  <div class="mini-build-top">
-                    <span class="mini-build-name">GlideGuide</span>
-                    <span class="mini-build-tag">Next.js · React &#8599;</span>
-                  </div>
-                  <p class="mini-build-desc">Youth figure skating level guide built for families and clubs.</p>
                 </a>
 
                 <a href="https://tonychen11.github.io/RubiksAlgoGen/" target="_blank" rel="noopener noreferrer" class="mini-build-link">
                   <div class="mini-build-top">
                     <span class="mini-build-name">AlgoGen</span>
-                    <span class="mini-build-tag">Java · CFOP &#8599;</span>
+                    <span class="mini-build-tag">CFOP &#8599;</span>
                   </div>
                   <p class="mini-build-desc">Inverse permutation trainer for Rubik's Cube speedcubing practice.</p>
                 </a>
@@ -245,14 +516,14 @@
                 <a href="https://tonychen11.github.io/post-creds/" target="_blank" rel="noopener noreferrer" class="mini-build-link">
                   <div class="mini-build-top">
                     <span class="mini-build-name">PostCreds</span>
-                    <span class="mini-build-tag">TMDb API &#8599;</span>
+                    <span class="mini-build-tag">TMDb &#8599;</span>
                   </div>
                   <p class="mini-build-desc">Spoiler-free check for whether a movie has a post-credits scene.</p>
                 </a>
               </div>
             </article>
 
-            <!-- G4: Roots -->
+            <!-- G: Roots -->
             <article class="note-panel panel-split" data-panel="roots" hidden>
               <div class="meta-pills">
                 <div class="meta-pill">
@@ -265,7 +536,7 @@
                 </div>
               </div>
               <div>
-                <p class="panel-kicker" style="margin-bottom: 0.55rem;">G4 · Core Stack (Tap to pluck)</p>
+                <p class="panel-kicker" style="margin-bottom: 0.55rem;">Note G · Core Stack (Tap to pluck)</p>
                 <div class="chip-cloud">
                   <button type="button" class="tone-chip" data-chip-freq="261.63">Java</button>
                   <button type="button" class="tone-chip" data-chip-freq="293.66">Spring Boot</button>
@@ -279,10 +550,10 @@
               </div>
             </article>
 
-            <!-- A4: Encore -->
+            <!-- A: Encore -->
             <article class="note-panel panel-split" data-panel="encore" hidden>
               <div>
-                <p class="panel-kicker">A4 · Encore</p>
+                <p class="panel-kicker">Note A · Encore</p>
                 <h2 class="panel-heading">Let's connect.</h2>
                 <p class="panel-text">
                   Reach out anytime about software engineering, piano, or creative collaborations.
@@ -299,251 +570,31 @@
               </div>
             </article>
           </div>
-        </div>
-      </section>
-
-      <!-- Option 2: Full-Screen Note Dive Room (Appears when diving into a key) -->
-      <section class="dive-overlay" id="dive-overlay" aria-label="Note Detail Room">
-        <div class="dive-card">
-          <div class="dive-header">
-            <button type="button" class="btn-back-piano" id="btn-exit-dive">
-              <span>&#8592; Back to Piano (Esc)</span>
-            </button>
-            <span class="dive-note-pill" id="dive-note-pill">C4 · Overture</span>
-          </div>
-
-          <div class="dive-body" id="dive-body"></div>
 
           <div class="dive-footer">
-            <div class="stand-tabs" aria-label="Jump to another note">
-              <button type="button" class="stand-tab" data-open-section="overture" data-tab-note="C4">
-                <span class="stand-tab-note">C</span><span>Overture</span>
+            <div class="note-tabs" aria-label="Jump to another note">
+              <button type="button" class="note-tab is-active" data-open-section="overture" data-tab-note="C4">
+                <span class="note-tab-letter">C</span><span>Overture</span>
               </button>
-              <button type="button" class="stand-tab" data-open-section="stage" data-tab-note="D4">
-                <span class="stand-tab-note">D</span><span>Stage</span>
+              <button type="button" class="note-tab" data-open-section="stage" data-tab-note="D4">
+                <span class="note-tab-letter">D</span><span>Stage</span>
               </button>
-              <button type="button" class="stand-tab" data-open-section="systems" data-tab-note="E4">
-                <span class="stand-tab-note">E</span><span>Systems</span>
+              <button type="button" class="note-tab" data-open-section="systems" data-tab-note="E4">
+                <span class="note-tab-letter">E</span><span>Systems</span>
               </button>
-              <button type="button" class="stand-tab" data-open-section="builds" data-tab-note="F4">
-                <span class="stand-tab-note">F</span><span>Builds</span>
+              <button type="button" class="note-tab" data-open-section="builds" data-tab-note="F4">
+                <span class="note-tab-letter">F</span><span>Builds</span>
               </button>
-              <button type="button" class="stand-tab" data-open-section="roots" data-tab-note="G4">
-                <span class="stand-tab-note">G</span><span>Roots</span>
+              <button type="button" class="note-tab" data-open-section="roots" data-tab-note="G4">
+                <span class="note-tab-letter">G</span><span>Roots</span>
               </button>
-              <button type="button" class="stand-tab" data-open-section="encore" data-tab-note="A4">
-                <span class="stand-tab-note">A</span><span>Encore</span>
+              <button type="button" class="note-tab" data-open-section="encore" data-tab-note="A4">
+                <span class="note-tab-letter">A</span><span>Encore</span>
               </button>
             </div>
           </div>
         </div>
       </section>
-
-      <!-- Playable 1-Octave Piano (100% Pure Musical Keys) -->
-      <div class="piano-wrapper" id="piano-wrapper">
-        <div class="grand-octave-shell" id="grand-octave">
-          <div class="strings-deck">
-            <canvas id="strings-canvas" aria-hidden="true"></canvas>
-            <div class="fallboard-plate">
-              <span id="fallboard-status">C4 - C5 · PURE KEYS</span>
-              <button
-                type="button"
-                class="freeplay-toggle"
-                id="btn-freeplay"
-                aria-pressed="false"
-                title="Lock section switching when clicking keys so you can jam freely with the mouse"
-              >
-                <span>Free Play: Off</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="crimson-felt" aria-hidden="true"></div>
-
-          <div class="keyboard-bed" role="group" aria-label="Playable Piano Octave">
-            <div class="white-keys">
-              <button
-                type="button"
-                class="piano-key white-key is-selected-note"
-                id="key-C4"
-                data-note="C4"
-                data-section="overture"
-                data-key="a"
-              >
-                <span class="key-shortcut">A</span>
-                <span class="key-section-label">Overture</span>
-                <span class="key-note-name">C4</span>
-              </button>
-
-              <button
-                type="button"
-                class="piano-key white-key"
-                id="key-D4"
-                data-note="D4"
-                data-section="stage"
-                data-key="s"
-              >
-                <span class="key-shortcut">S</span>
-                <span class="key-section-label">Stage</span>
-                <span class="key-note-name">D4</span>
-              </button>
-
-              <button
-                type="button"
-                class="piano-key white-key"
-                id="key-E4"
-                data-note="E4"
-                data-section="systems"
-                data-key="d"
-              >
-                <span class="key-shortcut">D</span>
-                <span class="key-section-label">Systems</span>
-                <span class="key-note-name">E4</span>
-              </button>
-
-              <button
-                type="button"
-                class="piano-key white-key"
-                id="key-F4"
-                data-note="F4"
-                data-section="builds"
-                data-key="f"
-              >
-                <span class="key-shortcut">F</span>
-                <span class="key-section-label">Builds</span>
-                <span class="key-note-name">F4</span>
-              </button>
-
-              <button
-                type="button"
-                class="piano-key white-key"
-                id="key-G4"
-                data-note="G4"
-                data-section="roots"
-                data-key="g"
-              >
-                <span class="key-shortcut">G</span>
-                <span class="key-section-label">Roots</span>
-                <span class="key-note-name">G4</span>
-              </button>
-
-              <button
-                type="button"
-                class="piano-key white-key"
-                id="key-A4"
-                data-note="A4"
-                data-section="encore"
-                data-key="h"
-              >
-                <span class="key-shortcut">H</span>
-                <span class="key-section-label">Encore</span>
-                <span class="key-note-name">A4</span>
-              </button>
-
-              <button
-                type="button"
-                class="piano-key white-key"
-                id="key-B4"
-                data-note="B4"
-                data-key="j"
-              >
-                <span class="key-shortcut">J</span>
-                <span class="key-section-label">&nbsp;</span>
-                <span class="key-note-name">B4</span>
-              </button>
-
-              <button
-                type="button"
-                class="piano-key white-key"
-                id="key-C5"
-                data-note="C5"
-                data-key="k"
-              >
-                <span class="key-shortcut">K</span>
-                <span class="key-section-label">&nbsp;</span>
-                <span class="key-note-name">C5</span>
-              </button>
-            </div>
-
-            <!-- 5 Pure Musical Black Keys (Zero accidental mode toggles) -->
-            <div class="black-keys">
-              <button
-                type="button"
-                class="piano-key black-key"
-                id="key-Cs4"
-                data-note="C#4"
-                data-key="w"
-              >
-                <span class="key-shortcut">W</span>
-                <span class="black-key-note">C#</span>
-              </button>
-
-              <button
-                type="button"
-                class="piano-key black-key"
-                id="key-Ds4"
-                data-note="D#4"
-                data-key="e"
-              >
-                <span class="key-shortcut">E</span>
-                <span class="black-key-note">Eb</span>
-              </button>
-
-              <button
-                type="button"
-                class="piano-key black-key"
-                id="key-Fs4"
-                data-note="F#4"
-                data-key="t"
-              >
-                <span class="key-shortcut">T</span>
-                <span class="black-key-note">F#</span>
-              </button>
-
-              <button
-                type="button"
-                class="piano-key black-key"
-                id="key-Gs4"
-                data-note="G#4"
-                data-key="y"
-              >
-                <span class="key-shortcut">Y</span>
-                <span class="black-key-note">Ab</span>
-              </button>
-
-              <button
-                type="button"
-                class="piano-key black-key"
-                id="key-As4"
-                data-note="A#4"
-                data-key="u"
-              >
-                <span class="key-shortcut">U</span>
-                <span class="black-key-note">Bb</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- 3 Favorite Song Snippets (Gentle fade-out, click again to stop) -->
-          <div class="piano-console-bar">
-            <div class="song-bar">
-              <span class="song-bar-label">Snippets:</span>
-              <button type="button" class="song-btn" id="song-lalaland" data-song="lalaland">
-                <span>&#9835; Mia &amp; Sebastian's Theme</span>
-              </button>
-              <button type="button" class="song-btn" id="song-flymoon" data-song="flymoon">
-                <span>&#9835; Fly Me to the Moon</span>
-              </button>
-              <button type="button" class="song-btn" id="song-chopin" data-song="chopin">
-                <span>&#9835; Nocturne Op. 9 No. 2</span>
-              </button>
-            </div>
-            <p class="console-hint">
-              Play freely on keyboard: <strong>A W S E D F T G Y H U J K</strong>
-            </p>
-          </div>
-        </div>
-      </div>
     </div>
   </main>
 
