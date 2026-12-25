@@ -588,7 +588,7 @@
 
   function updateSheetMusicBackdrop(sec) {
     if (staffNoteGroup) {
-      staffNoteGroup.setAttribute('transform', `translate(262, ${sec.staffY})`);
+      staffNoteGroup.setAttribute('transform', `translate(182, ${sec.staffY})`);
     }
     if (staffLedger) {
       staffLedger.style.display = sec.ledger ? 'block' : 'none';
