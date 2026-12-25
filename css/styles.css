@@ -1,39 +1,36 @@
 /* ==========================================================================
-   Tony Chen — The Grand Octave
-   Bespoke Design System: Steinway Ebony, Warm Brass & Archival Ivory
+   Tony Chen - The Grand Octave
+   Minimalist Design System: Steinway Ebony, Warm Brass & Archival Ivory
+   Supports Live Comparison: Option 1 (Music Stand) & Option 2 (Note Dive)
    ========================================================================== */
 
 :root {
-  /* Steinway Concert Hall (Default Dark Palette — zero purple, warm acoustic tones) */
   --bg-stage: hsl(28, 10%, 6%);
   --bg-elevated: hsl(28, 9%, 10%);
   --bg-surface: hsl(28, 8%, 13%);
   --bg-surface-hover: hsl(28, 9%, 16%);
-  --bg-glass: hsla(28, 10%, 9%, 0.84);
+  --bg-glass: hsla(28, 10%, 8%, 0.86);
 
   --text-primary: hsl(38, 32%, 93%);
-  --text-secondary: hsl(34, 13%, 68%);
+  --text-secondary: hsl(34, 12%, 67%);
   --text-muted: hsl(32, 9%, 48%);
 
   --accent-brass: hsl(37, 48%, 63%);
   --accent-brass-soft: hsla(37, 48%, 63%, 0.14);
-  --accent-brass-strong: hsl(38, 58%, 72%);
-  --accent-felt: hsl(355, 60%, 34%);
-  --accent-felt-glow: hsla(355, 62%, 42%, 0.35);
+  --accent-brass-strong: hsl(38, 58%, 73%);
 
   --hairline: hsla(38, 28%, 86%, 0.09);
   --hairline-strong: hsla(38, 32%, 82%, 0.18);
 
   --spotlight-radial: radial-gradient(
-    ellipse 75% 48% at 50% 0%,
+    ellipse 75% 50% at 50% 0%,
     hsla(36, 46%, 50%, 0.11) 0%,
-    hsla(32, 35%, 30%, 0.04) 48%,
-    transparent 80%
+    hsla(32, 35%, 30%, 0.04) 50%,
+    transparent 82%
   );
 
-  /* Piano physical materials */
   --piano-case: linear-gradient(180deg, #1b1816 0%, #0d0b0a 100%);
-  --piano-case-shadow: 0 28px 65px -15px rgba(0, 0, 0, 0.78), 0 2px 0 rgba(255, 245, 225, 0.06) inset;
+  --piano-case-shadow: 0 26px 60px -15px rgba(0, 0, 0, 0.78), 0 1px 0 rgba(255, 245, 225, 0.07) inset;
   --ivory-top: #faf5eb;
   --ivory-bottom: #ebe2d1;
   --ivory-front: #d6cab4;
@@ -41,16 +38,14 @@
   --ebony-top: #262320;
   --ebony-bottom: #12100e;
 
-  /* Typography */
   --font-display: 'Cormorant Garamond', Georgia, serif;
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 
-  /* Layout & Motion */
-  --container-max: 1060px;
+  --container-max: 1020px;
   --radius-sm: 8px;
   --radius-md: 14px;
-  --radius-lg: 20px;
+  --radius-lg: 18px;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-hammer: cubic-bezier(0.12, 0.85, 0.25, 1);
 }
@@ -60,29 +55,28 @@
   --bg-elevated: hsl(38, 28%, 91%);
   --bg-surface: hsl(39, 38%, 98%);
   --bg-surface-hover: hsl(38, 30%, 93%);
-  --bg-glass: hsla(39, 34%, 95%, 0.86);
+  --bg-glass: hsla(39, 34%, 95%, 0.88);
 
   --text-primary: hsl(26, 18%, 13%);
   --text-secondary: hsl(28, 11%, 36%);
   --text-muted: hsl(28, 9%, 52%);
 
   --accent-brass: hsl(33, 52%, 36%);
-  --accent-brass-soft: hsla(33, 52%, 36%, 0.11);
+  --accent-brass-soft: hsla(33, 52%, 36%, 0.12);
   --accent-brass-strong: hsl(32, 60%, 28%);
 
   --hairline: hsla(28, 22%, 18%, 0.1);
   --hairline-strong: hsla(28, 24%, 18%, 0.2);
 
   --spotlight-radial: radial-gradient(
-    ellipse 75% 48% at 50% 0%,
+    ellipse 75% 50% at 50% 0%,
     hsla(37, 55%, 64%, 0.18) 0%,
-    transparent 75%
+    transparent 76%
   );
 
-  --piano-case-shadow: 0 26px 55px -16px rgba(28, 21, 14, 0.32), 0 2px 0 rgba(255, 255, 255, 0.08) inset;
+  --piano-case-shadow: 0 24px 52px -16px rgba(28, 21, 14, 0.3), 0 1px 0 rgba(255, 255, 255, 0.08) inset;
 }
 
-/* Reset & Base */
 *,
 *::before,
 *::after {
@@ -91,11 +85,9 @@
   padding: 0;
 }
 
-html {
-  scroll-behavior: smooth;
-  font-size: 16px;
-  background-color: var(--bg-stage);
-  color: var(--text-primary);
+html,
+body {
+  min-height: 100%;
 }
 
 body {
@@ -104,21 +96,20 @@ body {
   background-image: var(--spotlight-radial);
   background-attachment: fixed;
   color: var(--text-primary);
-  line-height: 1.6;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
-  transition: background-color 0.45s var(--ease-out-expo), color 0.45s var(--ease-out-expo);
-  padding-bottom: 6.5rem;
+  transition: background-color 0.4s var(--ease-out-expo), color 0.4s var(--ease-out-expo);
 }
 
-/* Subtle tactile warm paper/film grain overlay (prevents flat textureless surfaces) */
+/* Subtle warm paper grain */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 999;
-  opacity: 0.032;
+  opacity: 0.03;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
@@ -144,40 +135,42 @@ img {
   width: 100%;
   max-width: var(--container-max);
   margin: 0 auto;
-  padding: 0 1.5rem;
+  padding: 0 1.35rem;
 }
 
 /* ==========================================================================
-   Top Acoustic Bar
+   Top Bar & Layout Comparison Switcher
    ========================================================================== */
 .top-bar {
   position: sticky;
   top: 0;
   z-index: 80;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   background: var(--bg-glass);
   border-bottom: 1px solid var(--hairline);
-  transition: background 0.35s ease;
 }
 
 .top-bar-inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 3.75rem;
-  gap: 1rem;
+  min-height: 3.4rem;
+  padding-top: 0.35rem;
+  padding-bottom: 0.35rem;
+  gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
 .brand-mark {
   display: inline-flex;
   align-items: baseline;
-  gap: 0.65rem;
+  gap: 0.55rem;
 }
 
 .brand-name {
   font-family: var(--font-display);
-  font-size: 1.4rem;
+  font-size: 1.35rem;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -186,71 +179,73 @@ img {
   font-family: var(--font-mono);
   font-size: 0.72rem;
   color: var(--text-muted);
-  letter-spacing: 0.04em;
 }
 
-.acoustic-readout {
+/* Prototype Layout Comparison Toggle */
+.compare-switcher {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--accent-brass);
-  padding: 0.3rem 0.75rem;
+  gap: 0.25rem;
+  padding: 0.22rem;
   border-radius: 999px;
-  background: var(--accent-brass-soft);
-  transition: transform 0.2s ease, opacity 0.2s ease;
+  background: var(--bg-elevated);
+  border: 1px solid var(--hairline-strong);
 }
 
-.readout-wave {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  height: 12px;
+.compare-tag {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  padding: 0 0.45rem 0 0.55rem;
 }
 
-.readout-wave span {
-  width: 2px;
-  height: 4px;
-  border-radius: 2px;
+.compare-btn {
+  padding: 0.28rem 0.72rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: all 0.2s ease;
+}
+
+.compare-btn:hover {
+  color: var(--text-primary);
+}
+
+.compare-btn.is-selected {
   background: var(--accent-brass);
-  transition: height 0.15s ease;
+  color: #16130f;
 }
-
-.acoustic-readout.is-sounding .readout-wave span:nth-child(1) { height: 9px; }
-.acoustic-readout.is-sounding .readout-wave span:nth-child(2) { height: 13px; }
-.acoustic-readout.is-sounding .readout-wave span:nth-child(3) { height: 7px; }
 
 .console-controls {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.38rem;
 }
 
 .ctrl-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.38rem;
-  padding: 0.36rem 0.68rem;
+  gap: 0.35rem;
+  padding: 0.32rem 0.64rem;
   border-radius: var(--radius-sm);
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 500;
   color: var(--text-secondary);
   background: var(--bg-elevated);
   border: 1px solid var(--hairline);
-  transition: all 0.2s ease;
+  transition: all 0.18s ease;
 }
 
 .ctrl-btn:hover {
   color: var(--text-primary);
   border-color: var(--hairline-strong);
-  background: var(--bg-surface-hover);
 }
 
 .ctrl-btn[aria-pressed="true"] {
   color: var(--accent-brass-strong);
   background: var(--accent-brass-soft);
-  border-color: hsla(37, 48%, 63%, 0.32);
+  border-color: hsla(37, 48%, 63%, 0.34);
 }
 
 .ctrl-dot {
@@ -258,78 +253,493 @@ img {
   height: 6px;
   border-radius: 50%;
   background: currentColor;
-  opacity: 0.75;
 }
 
 /* ==========================================================================
-   Hero & The Grand Octave Instrument
+   Main Concert Stage Layout (Adapts cleanly between Stand & Dive modes)
    ========================================================================== */
-.hero {
-  padding: 2rem 0 2rem;
+.concert-stage {
+  min-height: calc(100vh - 3.5rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0.9rem 0 1.2rem;
+  position: relative;
 }
 
-.hero-header {
-  max-width: 740px;
-  margin: 0 auto 1.35rem;
+/* Intro Title Header (Shown cleanly in Option 2 Home; compact in Option 1) */
+.stage-intro {
   text-align: center;
+  margin-bottom: 1.25rem;
+  transition: all 0.35s var(--ease-out-expo);
 }
 
-.hero-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
-  color: var(--accent-brass);
-  margin-bottom: 0.6rem;
-}
-
-.hero-title {
+.stage-intro h1 {
   font-family: var(--font-display);
-  font-size: clamp(2.15rem, 4.3vw, 3.45rem);
+  font-size: clamp(2.1rem, 4.2vw, 3.2rem);
   font-weight: 500;
-  line-height: 1.06;
-  letter-spacing: -0.025em;
-  margin-bottom: 0.7rem;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
 }
 
-.hero-title em {
-  font-style: italic;
-  font-weight: 400;
+.stage-intro p {
+  font-size: 0.96rem;
+  color: var(--text-secondary);
+  margin-top: 0.35rem;
+}
+
+[data-layout="stand"] .stage-intro {
+  display: none;
+}
+
+/* ==========================================================================
+   Option 1: The Music Stand (Always-on-screen stage above the piano)
+   ========================================================================== */
+.music-stand {
+  margin-bottom: 0.85rem;
+  background: var(--bg-elevated);
+  border: 1px solid var(--hairline-strong);
+  border-bottom: 3px solid hsla(37, 42%, 52%, 0.35);
+  border-radius: var(--radius-lg);
+  padding: 1.05rem 1.35rem 1.15rem;
+  box-shadow: 0 14px 36px -14px rgba(0, 0, 0, 0.45);
+  transition: opacity 0.3s ease, transform 0.35s var(--ease-out-expo);
+}
+
+[data-layout="dive"] .music-stand {
+  display: none;
+}
+
+.stand-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.9rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.stand-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.32rem;
+}
+
+.stand-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  transition: all 0.18s ease;
+}
+
+.stand-tab:hover {
+  color: var(--text-primary);
+  background: var(--bg-surface);
+}
+
+.stand-tab.is-active {
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border-color: var(--accent-brass);
+}
+
+.stand-tab-note {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
   color: var(--accent-brass);
 }
 
-.hero-lead {
-  font-size: clamp(1rem, 1.8vw, 1.14rem);
-  color: var(--text-secondary);
-  max-width: 600px;
-  margin: 0 auto;
-  font-weight: 400;
+.stand-pitch-label {
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  color: var(--text-muted);
 }
 
-/* Piano Console Shell */
+.stand-viewport {
+  min-height: 178px;
+  display: flex;
+  align-items: center;
+}
+
+/* ==========================================================================
+   Option 2: Full-Screen Note Dive Overlay
+   ========================================================================== */
+.dive-overlay {
+  display: none;
+}
+
+[data-layout="dive"] .piano-wrapper {
+  transition: transform 0.42s var(--ease-out-expo), opacity 0.32s ease;
+}
+
+[data-layout="dive"].is-dived .piano-wrapper,
+[data-layout="dive"].is-dived .stage-intro {
+  opacity: 0;
+  transform: scale(0.96) translateY(10px);
+  pointer-events: none;
+  position: absolute;
+  visibility: hidden;
+}
+
+[data-layout="dive"].is-dived .dive-overlay {
+  display: block;
+  animation: diveIn 0.38s var(--ease-out-expo) forwards;
+}
+
+@keyframes diveIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.dive-card {
+  max-width: 820px;
+  margin: 0 auto;
+  background: var(--bg-elevated);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-lg);
+  padding: 1.65rem 1.9rem 1.5rem;
+  box-shadow: 0 28px 65px -18px rgba(0, 0, 0, 0.6);
+}
+
+.dive-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  margin-bottom: 1.35rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.btn-back-piano {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.38rem 0.78rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border: 1px solid var(--hairline-strong);
+  transition: all 0.18s ease;
+}
+
+.btn-back-piano:hover {
+  border-color: var(--accent-brass);
+  color: var(--accent-brass-strong);
+}
+
+.dive-note-pill {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--accent-brass);
+  padding: 0.25rem 0.68rem;
+  border-radius: 999px;
+  background: var(--accent-brass-soft);
+}
+
+.dive-body {
+  min-height: 210px;
+  display: flex;
+  align-items: center;
+}
+
+.dive-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.4rem;
+  padding-top: 0.95rem;
+  border-top: 1px solid var(--hairline);
+}
+
+/* ==========================================================================
+   Shared Minimalist Movement Teaser Content
+   ========================================================================== */
+.note-panel {
+  width: 100%;
+  animation: fadeSlide 0.26s var(--ease-out-expo);
+}
+
+@keyframes fadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.panel-split {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.panel-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--accent-brass);
+  margin-bottom: 0.35rem;
+}
+
+.panel-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.55rem, 2.5vw, 2rem);
+  font-weight: 600;
+  line-height: 1.15;
+  margin-bottom: 0.5rem;
+}
+
+.panel-text {
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+  max-width: 52ch;
+}
+
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.9rem;
+}
+
+.meta-pills {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.meta-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.62rem 0.9rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  font-size: 0.84rem;
+}
+
+.meta-pill-label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--accent-brass);
+  text-transform: uppercase;
+}
+
+/* Stage Cards (Doc S3 & @thebowandkey) */
+.mini-stage-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.95rem;
+}
+
+.mini-stage-card {
+  display: grid;
+  grid-template-columns: 128px 1fr;
+  gap: 0.9rem;
+  align-items: center;
+  padding: 0.75rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+}
+
+.mini-stage-thumb {
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: #0d0c0b;
+}
+
+.mini-stage-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mini-stage-info h4 {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.15;
+  margin-bottom: 0.2rem;
+}
+
+.mini-stage-info p {
+  font-size: 0.81rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.55rem;
+}
+
+/* Inline Video Modal inside card */
+.inline-video-box {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 220px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: #000;
+}
+
+.inline-video-box iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Projects Teaser Grid */
+.mini-builds-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.65rem;
+}
+
+.mini-build-link {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.78rem 0.95rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+
+.mini-build-link:hover {
+  border-color: var(--accent-brass);
+  transform: translateY(-2px);
+}
+
+.mini-build-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.mini-build-name {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.mini-build-tag {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--accent-brass);
+}
+
+.mini-build-desc {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-top: 0.18rem;
+}
+
+/* Roots Chips */
+.chip-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tone-chip {
+  padding: 0.32rem 0.68rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  background: var(--bg-surface);
+  border: 1px solid var(--hairline-strong);
+  transition: all 0.16s ease;
+}
+
+.tone-chip:hover {
+  border-color: var(--accent-brass);
+  color: var(--accent-brass-strong);
+  background: var(--accent-brass-soft);
+}
+
+/* Buttons */
+.btn-brass,
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.4rem 0.82rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  font-weight: 600;
+  transition: all 0.18s ease;
+}
+
+.btn-brass {
+  background: var(--accent-brass);
+  color: #16130f;
+}
+
+.btn-brass:hover {
+  background: var(--accent-brass-strong);
+}
+
+.btn-outline {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--hairline-strong);
+}
+
+.btn-outline:hover {
+  border-color: var(--accent-brass);
+}
+
+/* ==========================================================================
+   The Grand Octave Piano Console (100% Pure Notes on All Keys)
+   ========================================================================== */
 .grand-octave-shell {
   background: var(--piano-case);
   border-radius: var(--radius-lg);
-  padding: 1.1rem 1.25rem 1.25rem;
+  padding: 0.85rem 1.05rem 0.95rem;
   box-shadow: var(--piano-case-shadow);
   border: 1px solid rgba(255, 245, 228, 0.08);
   color: #f3ece0;
-  position: relative;
 }
 
-/* Sympathetic Strings Deck above the Fallboard */
 .strings-deck {
   position: relative;
-  height: 46px;
-  border-radius: 10px 10px 0 0;
+  height: 36px;
+  border-radius: 9px 9px 0 0;
   background: linear-gradient(180deg, #0b0a09 0%, #171411 100%);
   border: 1px solid rgba(205, 165, 98, 0.14);
   border-bottom: none;
   overflow: hidden;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 1rem;
+  padding: 0 0.85rem;
 }
 
 #strings-canvas {
@@ -348,36 +758,50 @@ img {
   align-items: center;
   justify-content: space-between;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.12em;
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: rgba(232, 205, 158, 0.78);
-  pointer-events: none;
 }
 
-.fallboard-brand {
-  font-family: var(--font-display);
-  font-size: 0.95rem;
-  letter-spacing: 0.2em;
-  color: #d9b679;
-  font-weight: 600;
+.freeplay-toggle {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: rgba(238, 224, 198, 0.8);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 240, 215, 0.15);
+  transition: all 0.18s ease;
 }
 
-/* Signature Steinway Crimson Fallboard Felt Strip */
+.freeplay-toggle:hover {
+  border-color: rgba(218, 175, 108, 0.45);
+}
+
+.freeplay-toggle[aria-pressed="true"] {
+  background: rgba(214, 170, 102, 0.22);
+  border-color: #d6ae70;
+  color: #ffe2b3;
+}
+
 .crimson-felt {
-  height: 6px;
+  height: 5px;
   background: linear-gradient(90deg, #5e1116 0%, #9b2229 50%, #5e1116 100%);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 130, 130, 0.2) inset;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.75);
 }
 
-/* Keyboard Bed */
 .keyboard-bed {
   position: relative;
   user-select: none;
   -webkit-user-select: none;
   background: #0a0908;
   padding: 0 3px 5px;
-  border-radius: 0 0 12px 12px;
+  border-radius: 0 0 10px 10px;
 }
 
 .white-keys {
@@ -398,22 +822,26 @@ img {
 }
 
 .white-key {
-  height: 176px;
+  height: 154px;
   background: linear-gradient(180deg, var(--ivory-top) 0%, var(--ivory-bottom) 89%, var(--ivory-front) 100%);
-  border-radius: 0 0 8px 8px;
+  border-radius: 0 0 7px 7px;
   box-shadow:
-    0 6px 0 #b8ab95,
-    0 10px 18px rgba(0, 0, 0, 0.55),
+    0 5px 0 #b8ab95,
+    0 9px 16px rgba(0, 0, 0, 0.55),
     0 -1px 0 rgba(255, 255, 255, 0.8) inset;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   align-items: center;
-  padding: 0.65rem 0.35rem 0.7rem;
+  padding: 0.55rem 0.25rem 0.6rem;
   text-align: center;
   color: #241f1a;
   transform-origin: top center;
-  transition: transform 0.075s var(--ease-hammer), box-shadow 0.075s var(--ease-hammer), background 0.14s ease;
+  transition: transform 0.07s var(--ease-hammer), box-shadow 0.07s var(--ease-hammer), background 0.14s ease;
+}
+
+[data-layout="dive"] .white-key {
+  height: 184px;
 }
 
 .white-key:hover {
@@ -426,14 +854,14 @@ img {
   box-shadow:
     0 2px 0 #9e8d72,
     0 4px 8px rgba(0, 0, 0, 0.5),
-    0 0 22px rgba(212, 162, 89, 0.35) inset;
+    0 0 20px rgba(212, 162, 89, 0.36) inset;
 }
 
-.white-key.is-active-section::after {
+.white-key.is-selected-note::after {
   content: "";
   position: absolute;
-  bottom: 6px;
-  width: 20px;
+  bottom: 5px;
+  width: 18px;
   height: 3px;
   border-radius: 99px;
   background: #8b2026;
@@ -441,41 +869,43 @@ img {
 
 .key-shortcut {
   font-family: var(--font-mono);
-  font-size: 0.65rem;
+  font-size: 0.62rem;
   font-weight: 500;
   color: #7b6f60;
-  border: 1px solid rgba(60, 48, 34, 0.18);
+  border: 1px solid rgba(60, 48, 34, 0.17);
   border-radius: 4px;
-  padding: 0.08rem 0.34rem;
-  margin-bottom: 0.35rem;
+  padding: 0.06rem 0.32rem;
+  margin-bottom: 0.28rem;
   background: rgba(255, 255, 255, 0.55);
 }
 
 .key-section-label {
   font-family: var(--font-sans);
-  font-size: 0.77rem;
+  font-size: 0.74rem;
   font-weight: 600;
-  letter-spacing: -0.01em;
   color: #1f1b17;
   line-height: 1.15;
-  margin-bottom: 0.2rem;
+  margin-bottom: 0.16rem;
 }
 
 .key-note-name {
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.64rem;
   color: #857766;
-  letter-spacing: 0.04em;
 }
 
-/* Black Keys (True Steinway Octave Geometry across 8 White Keys) */
+/* Pure Musical Black Keys (No accidental mode switches) */
 .black-keys {
   position: absolute;
   top: 0;
   left: 3px;
   right: 3px;
-  height: 105px;
+  height: 94px;
   pointer-events: none;
+}
+
+[data-layout="dive"] .black-keys {
+  height: 112px;
 }
 
 .black-key {
@@ -483,25 +913,25 @@ img {
   position: absolute;
   top: 0;
   width: 7.4%;
-  height: 105px;
+  height: 100%;
   transform: translateX(-50%);
   background: linear-gradient(180deg, #2d2926 0%, var(--ebony-top) 72%, var(--ebony-bottom) 100%);
   border-radius: 0 0 6px 6px;
   border: 1px solid rgba(255, 245, 230, 0.08);
   border-top: none;
   box-shadow:
-    0 6px 0 #070605,
-    0 11px 16px rgba(0, 0, 0, 0.72),
-    0 -2px 3px rgba(255, 255, 255, 0.09) inset;
+    0 5px 0 #070605,
+    0 10px 14px rgba(0, 0, 0, 0.72),
+    0 -2px 3px rgba(255, 255, 255, 0.08) inset;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   align-items: center;
-  padding: 0.45rem 0.2rem 0.55rem;
+  padding: 0.4rem 0.15rem 0.5rem;
   color: #dfd3c0;
   z-index: 10;
   transform-origin: top center;
-  transition: transform 0.07s var(--ease-hammer), box-shadow 0.07s var(--ease-hammer), background 0.15s ease;
+  transition: transform 0.07s var(--ease-hammer), box-shadow 0.07s var(--ease-hammer), background 0.14s ease;
 }
 
 .black-key[data-note="C#4"] { left: 12.0%; }
@@ -520,82 +950,78 @@ img {
   box-shadow:
     0 2px 0 #050404,
     0 4px 8px rgba(0, 0, 0, 0.65),
-    0 0 14px rgba(214, 168, 96, 0.32) inset;
+    0 0 14px rgba(214, 168, 96, 0.34) inset;
 }
 
 .black-key .key-shortcut {
-  color: rgba(235, 216, 185, 0.78);
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 240, 215, 0.15);
-  margin-bottom: 0.3rem;
-  font-size: 0.6rem;
+  color: rgba(235, 216, 185, 0.72);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 240, 215, 0.14);
+  margin-bottom: 0.22rem;
+  font-size: 0.58rem;
 }
 
-.black-key-action {
+.black-key-note {
   font-family: var(--font-mono);
   font-size: 0.58rem;
-  letter-spacing: 0.02em;
-  color: #d6b278;
-  text-align: center;
-  line-height: 1.15;
+  color: rgba(214, 178, 120, 0.78);
 }
 
-/* Piano Console Footer: Auto-Play Motifs & Live Chord Readout */
+/* Song Snippets Bar */
 .piano-console-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.85rem;
-  margin-top: 0.95rem;
-  padding-top: 0.85rem;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+  padding-top: 0.7rem;
   border-top: 1px solid rgba(255, 242, 220, 0.08);
 }
 
-.motif-bar {
+.song-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.4rem;
 }
 
-.motif-label {
+.song-bar-label {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: rgba(235, 222, 202, 0.6);
-  margin-right: 0.25rem;
+  font-size: 0.7rem;
+  color: rgba(235, 222, 202, 0.58);
+  margin-right: 0.2rem;
 }
 
-.motif-btn {
+.song-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.34rem 0.72rem;
+  gap: 0.36rem;
+  padding: 0.3rem 0.68rem;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: 0.73rem;
   font-weight: 500;
   color: #efe5d4;
   background: rgba(255, 244, 224, 0.06);
   border: 1px solid rgba(255, 244, 224, 0.12);
-  transition: all 0.2s ease;
+  transition: all 0.18s ease;
 }
 
-.motif-btn:hover {
+.song-btn:hover {
   background: rgba(212, 168, 102, 0.16);
   border-color: rgba(212, 168, 102, 0.38);
-  color: #fff8ec;
 }
 
-.motif-btn.is-playing {
-  background: rgba(212, 168, 102, 0.22);
+.song-btn.is-playing {
+  background: rgba(212, 168, 102, 0.24);
   border-color: #d7af72;
   color: #ffdca8;
 }
 
 .console-hint {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: rgba(235, 222, 202, 0.62);
+  font-size: 0.69rem;
+  color: rgba(235, 222, 202, 0.58);
 }
 
 .console-hint strong {
@@ -603,652 +1029,21 @@ img {
   font-weight: 500;
 }
 
-/* Musical Toast / Easter Egg Whisper */
-.stage-whisper {
-  min-height: 1.5rem;
-  margin-top: 0.75rem;
-  text-align: center;
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: 1.05rem;
-  color: var(--accent-brass);
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 0.3s ease, transform 0.3s ease;
-}
-
-.stage-whisper.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* ==========================================================================
-   Movements (Sections) — Concise, Glanceable, Editorial Rhythm
-   ========================================================================== */
-.movement {
-  padding: 3.35rem 0;
-  border-top: 1px solid var(--hairline);
-  scroll-margin-top: 4rem;
-  transition: background-color 0.5s ease;
-}
-
-.movement.is-resonating .movement-note-badge {
-  background: var(--accent-brass);
-  color: #161310;
-  transform: scale(1.07);
-}
-
-.movement-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-bottom: 1.65rem;
-}
-
-.movement-title-group {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-}
-
-.movement-note-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.1rem;
-  height: 2.1rem;
-  border-radius: 50%;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  font-weight: 500;
-  color: var(--accent-brass);
-  background: var(--accent-brass-soft);
-  border: 1px solid hsla(37, 48%, 63%, 0.25);
-  transition: all 0.35s var(--ease-out-expo);
-  cursor: pointer;
-}
-
-.movement-note-badge:hover {
-  background: var(--accent-brass);
-  color: #161310;
-}
-
-.movement-kicker {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--text-muted);
-}
-
-.movement-title {
-  font-family: var(--font-display);
-  font-size: clamp(1.85rem, 3.2vw, 2.5rem);
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  line-height: 1.12;
-}
-
-/* Movement I: Overture */
-.overture-grid {
-  display: grid;
-  grid-template-columns: 1.35fr 1fr;
-  gap: 2.5rem;
-  align-items: start;
-}
-
-.overture-statement {
-  font-family: var(--font-display);
-  font-size: clamp(1.45rem, 2.3vw, 1.88rem);
-  line-height: 1.38;
-  font-weight: 400;
-  color: var(--text-primary);
-  margin-bottom: 1rem;
-}
-
-.overture-statement em {
-  color: var(--accent-brass);
-  font-style: italic;
-}
-
-.overture-sub {
-  font-size: 0.98rem;
-  color: var(--text-secondary);
-  max-width: 54ch;
-}
-
-.glance-pillars {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.pillar-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.9rem 1.1rem;
-  background: var(--bg-elevated);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md);
-  transition: transform 0.25s var(--ease-out-expo), border-color 0.25s ease;
-}
-
-.pillar-row:hover {
-  transform: translateX(4px);
-  border-color: var(--hairline-strong);
-}
-
-.pillar-key {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--accent-brass);
-  white-space: nowrap;
-}
-
-.pillar-val {
-  font-size: 0.92rem;
-  font-weight: 500;
-  text-align: right;
-  color: var(--text-primary);
-}
-
-/* Movement II: Stage & Screen (Piano, Doc S3 & @thebowandkey) */
-.stage-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.5rem;
-}
-
-.stage-card {
-  background: var(--bg-elevated);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  transition: transform 0.35s var(--ease-out-expo), border-color 0.3s ease;
-}
-
-.stage-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--hairline-strong);
-}
-
-.stage-media {
-  position: relative;
-  aspect-ratio: 16 / 9;
-  max-height: 230px;
-  overflow: hidden;
-  background: #0d0c0b;
-}
-
-.stage-media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.6s var(--ease-out-expo);
-}
-
-.stage-card:hover .stage-media img {
-  transform: scale(1.03);
-}
-
-.stage-media-tag {
-  position: absolute;
-  top: 0.85rem;
-  left: 0.85rem;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 0.28rem 0.62rem;
-  border-radius: 999px;
-  background: rgba(16, 14, 12, 0.78);
-  color: #ebd3aa;
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 238, 210, 0.16);
-}
-
-.stage-embed-frame {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-
-.stage-body {
-  padding: 1.4rem 1.5rem 1.55rem;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-}
-
-.stage-title {
-  font-family: var(--font-display);
-  font-size: 1.55rem;
-  font-weight: 600;
-  line-height: 1.2;
-  margin-bottom: 0.5rem;
-}
-
-.stage-desc {
-  font-size: 0.94rem;
-  color: var(--text-secondary);
-  margin-bottom: 1.25rem;
-  flex: 1;
-}
-
-.stage-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-}
-
-.btn-primary,
-.btn-ghost {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.52rem 0.95rem;
-  border-radius: var(--radius-sm);
-  font-size: 0.82rem;
-  font-weight: 600;
-  transition: all 0.2s ease;
-}
-
-.btn-primary {
-  background: var(--accent-brass);
-  color: #17130f;
-}
-
-.btn-primary:hover {
-  background: var(--accent-brass-strong);
-  transform: translateY(-1px);
-}
-
-.btn-ghost {
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  border: 1px solid var(--hairline-strong);
-}
-
-.btn-ghost:hover {
-  background: var(--bg-surface-hover);
-  border-color: var(--accent-brass);
-}
-
-/* Movement III: Systems at Scale (PointClickCare — Distilled, Glanceable) */
-.career-arc {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1.15rem 1.4rem;
-  background: var(--bg-elevated);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md);
-  margin-bottom: 1.4rem;
-}
-
-.career-company {
-  display: flex;
-  align-items: baseline;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
-.career-company h3 {
-  font-family: var(--font-display);
-  font-size: 1.6rem;
-  font-weight: 600;
-}
-
-.career-role-now {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--accent-brass);
-}
-
-.career-steps {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  font-family: var(--font-mono);
-  font-size: 0.73rem;
-  color: var(--text-muted);
-}
-
-.career-steps .step-now {
-  color: var(--text-primary);
-  font-weight: 500;
-}
-
-.impact-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1rem;
-}
-
-.impact-card {
-  padding: 1.3rem 1.4rem;
-  background: var(--bg-elevated);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md);
-  transition: transform 0.25s var(--ease-out-expo), border-color 0.25s ease, background 0.25s ease;
-}
-
-.impact-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--hairline-strong);
-  background: var(--bg-surface);
-}
-
-.impact-metric {
-  font-family: var(--font-display);
-  font-size: 2rem;
-  font-weight: 600;
-  line-height: 1.05;
-  color: var(--accent-brass);
-  letter-spacing: -0.02em;
-  margin-bottom: 0.35rem;
-}
-
-.impact-label {
-  font-size: 0.95rem;
-  font-weight: 600;
-  margin-bottom: 0.3rem;
-  color: var(--text-primary);
-}
-
-.impact-blurb {
-  font-size: 0.87rem;
-  color: var(--text-secondary);
-  line-height: 1.5;
-}
-
-/* Movement IV: Creations (Projects) */
-.projects-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.15rem;
-}
-
-.project-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 1.4rem 1.5rem;
-  background: var(--bg-elevated);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md);
-  transition: transform 0.28s var(--ease-out-expo), border-color 0.25s ease, background 0.25s ease;
-}
-
-.project-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--accent-brass);
-  background: var(--bg-surface);
-}
-
-.project-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.5rem;
-}
-
-.project-name {
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 600;
-}
-
-.project-arrow {
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  color: var(--accent-brass);
-  transition: transform 0.2s ease;
-}
-
-.project-card:hover .project-arrow {
-  transform: translate(3px, -2px);
-}
-
-.project-hook {
-  font-size: 0.92rem;
-  color: var(--text-secondary);
-  margin-bottom: 1.15rem;
-}
-
-.project-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.tech-tag {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  padding: 0.2rem 0.52rem;
-  border-radius: 5px;
-  background: var(--bg-stage);
-  border: 1px solid var(--hairline);
-}
-
-/* Movement V: Roots (Education & Harmonic Instrumentarium) */
-.roots-grid {
-  display: grid;
-  grid-template-columns: 1fr 1.15fr;
-  gap: 2rem;
-}
-
-.edu-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-}
-
-.edu-item {
-  padding: 1.15rem 1.3rem;
-  background: var(--bg-elevated);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md);
-}
-
-.edu-school {
-  font-family: var(--font-display);
-  font-size: 1.35rem;
-  font-weight: 600;
-}
-
-.edu-degree {
-  font-size: 0.9rem;
-  color: var(--text-secondary);
-  margin-top: 0.15rem;
-}
-
-.edu-note {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--accent-brass);
-  margin-top: 0.45rem;
-}
-
-.harmonic-palette {
-  padding: 1.3rem 1.4rem;
-  background: var(--bg-elevated);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md);
-}
-
-.palette-caption {
-  font-family: var(--font-mono);
-  font-size: 0.73rem;
-  color: var(--text-muted);
-  margin-bottom: 0.95rem;
-}
-
-.harmonic-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.harmonic-chip {
-  padding: 0.42rem 0.78rem;
-  border-radius: 999px;
-  font-size: 0.82rem;
-  font-weight: 500;
-  background: var(--bg-surface);
-  border: 1px solid var(--hairline-strong);
-  color: var(--text-primary);
-  transition: all 0.18s ease;
-}
-
-.harmonic-chip:hover,
-.harmonic-chip.is-plucked {
-  border-color: var(--accent-brass);
-  background: var(--accent-brass-soft);
-  color: var(--accent-brass-strong);
-  transform: translateY(-2px);
-}
-
-/* Movement VI: Encore (Connect) */
-.encore-box {
-  padding: 2.4rem 2.2rem;
-  background: var(--bg-elevated);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-lg);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.75rem;
-}
-
-.encore-copy {
-  max-width: 480px;
-}
-
-.encore-copy h3 {
-  font-family: var(--font-display);
-  font-size: clamp(1.7rem, 3vw, 2.2rem);
-  font-weight: 500;
-  margin-bottom: 0.45rem;
-}
-
-.encore-copy p {
-  color: var(--text-secondary);
-  font-size: 0.95rem;
-}
-
-.encore-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.65rem;
-}
-
-/* ==========================================================================
-   Floating Mini-Octave Dock (Appears smoothly on scroll)
-   ========================================================================== */
-.mini-octave-dock {
-  position: fixed;
-  bottom: 1.1rem;
-  left: 50%;
-  transform: translate(-50%, 130%);
-  opacity: 0;
-  z-index: 90;
-  display: flex;
-  align-items: center;
-  gap: 0.28rem;
-  padding: 0.42rem 0.55rem;
-  background: rgba(17, 15, 13, 0.92);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(226, 188, 128, 0.22);
-  border-top: 2px solid #8b1e24;
-  border-radius: 999px;
-  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.6);
-  transition: transform 0.38s var(--ease-out-expo), opacity 0.3s ease;
-}
-
-.mini-octave-dock.is-docked {
-  transform: translate(-50%, 0);
-  opacity: 1;
-}
-
-.mini-key {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.32rem;
-  padding: 0.36rem 0.66rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: #e9dfd0;
-  transition: all 0.18s ease;
-  white-space: nowrap;
-}
-
-.mini-key:hover {
-  background: rgba(255, 245, 228, 0.1);
-}
-
-.mini-key.is-current {
-  background: #f5ecdc;
-  color: #191512;
-  font-weight: 600;
-}
-
-.mini-key-note {
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  opacity: 0.65;
-}
-
-.site-footer {
-  padding: 1.5rem 0 2rem;
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: 0.73rem;
-  color: var(--text-muted);
-}
-
-/* ==========================================================================
-   Responsive Breakpoints
-   ========================================================================== */
-@media (max-width: 860px) {
-  .overture-grid,
-  .stage-grid,
-  .impact-grid,
-  .projects-grid,
-  .roots-grid {
+@media (max-width: 820px) {
+  .panel-split,
+  .mini-stage-grid,
+  .mini-builds-grid {
     grid-template-columns: 1fr;
   }
 
-  .acoustic-readout {
-    display: none;
-  }
-
-  .white-key {
-    height: 175px;
-    padding: 0.5rem 0.15rem 0.65rem;
+  .white-key,
+  [data-layout="dive"] .white-key {
+    height: 142px;
   }
 
   .black-keys,
-  .black-key {
-    height: 104px;
+  [data-layout="dive"] .black-keys {
+    height: 86px;
   }
 
   .key-shortcut {
@@ -1256,50 +1051,20 @@ img {
   }
 
   .key-section-label {
-    font-size: 0.65rem;
-  }
-
-  .black-key-action {
-    font-size: 0.5rem;
+    font-size: 0.62rem;
   }
 }
 
-@media (max-width: 560px) {
-  .brand-sub {
+@media (max-width: 540px) {
+  .mini-stage-card {
+    grid-template-columns: 1fr;
+  }
+
+  .compare-tag {
     display: none;
   }
 
-  .grand-octave-shell {
-    padding: 0.75rem 0.6rem 0.9rem;
-  }
-
-  .white-key {
-    height: 152px;
-  }
-
-  .black-keys,
-  .black-key {
-    height: 88px;
-  }
-
-  .key-section-label {
-    font-size: 0.58rem;
-  }
-
-  .black-key-action {
-    display: none;
-  }
-
-  .mini-octave-dock {
-    max-width: calc(100vw - 1.5rem);
-    overflow-x: auto;
-  }
-
-  .mini-key span:not(.mini-key-note) {
-    display: none;
-  }
-
-  .mini-key.is-current span:not(.mini-key-note) {
-    display: inline;
+  .dive-card {
+    padding: 1.2rem;
   }
 }

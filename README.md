@@ -1,7 +1,7 @@
-# Tony Chen — The Grand Octave (`tonychen11.github.io`)
+# Tony Chen | The Grand Octave (`tonychen11.github.io`)
 
-Personal website built from scratch with semantic HTML, bespoke CSS, and a zero-dependency polyphonic Web Audio grand/felt piano synthesizer.
+Personal website built from scratch with semantic HTML, bespoke CSS, and a zero-dependency polyphonic Web Audio Grand and Jazz piano synthesizer.
 
-- **Playable Grand Octave (`C4`–`C5`)**: Navigate movements or jam freely using click, touch, or laptop keys (`A W S E D F T G Y H U J K`).
-- **Two Acoustic Voicings**: Switch between *Steinway Concert Grand* and *Intimate Late-Night Felt Piano* (`G#4` / `Y`).
-- **Stage Lighting & Damper Pedal**: Toggle *Concert Night* ↔ *Archival Ivory* (`C#4` / `W`) and concert hall sustain (`D#4` / `E`).
+- **Playable Octave (`C4` to `C5`)**: Navigate minimalist chapters or play freely using click, touch, or laptop keys (`A W S E D F T G Y H U J K`).
+- **Grand vs. Jazz Sound**: Switch between *Concert Grand* and *Jazz Club* voicings.
+- **Signature Snippets**: *Mia & Sebastian's Theme*, *Fly Me to the Moon*, and Chopin's *Nocturne in E-flat Major (Op. 9 No. 2)*.
