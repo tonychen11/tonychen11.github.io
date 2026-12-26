@@ -26,56 +26,62 @@
 </head>
 
 <body>
-  <!-- Spatial Dive Ripple -->
-  <div class="dive-ripple" id="dive-ripple" aria-hidden="true"></div>
+  <!-- Musical Note Dive Flight Animation -->
+  <div class="dive-note-burst" id="dive-note-burst" aria-hidden="true">
+    <span class="burst-halo"></span>
+    <svg class="burst-note-main" viewBox="0 0 48 56">
+      <ellipse cx="16" cy="42" rx="10" ry="7.2" transform="rotate(-20 16 42)" />
+      <rect x="23.2" y="8" width="3.2" height="33" rx="1.5" />
+      <path d="M 26 8 C 36 13, 41 21, 37 31 C 36 23, 31 18, 26 15 Z" />
+    </svg>
+    <span class="burst-grace burst-grace-left">&#9834;</span>
+    <span class="burst-grace burst-grace-right">&#9835;</span>
+  </div>
 
-  <!-- Living Engraved Sheet-Music Grand Staff Backdrop (Revealed on Note Dive) -->
+  <!-- Living Engraved Two-System Sheet-Music Backdrop (Clearly Framing the Music Stand) -->
   <div class="sheet-music-backdrop" id="sheet-music-backdrop" aria-hidden="true">
-    <svg class="sheet-svg" viewBox="0 0 1280 500" preserveAspectRatio="xMidYMid meet">
-      <!-- Piano Accolade Brace & Left System Bar -->
+    <svg class="sheet-svg" viewBox="0 0 1360 660" preserveAspectRatio="xMidYMid meet">
+      <!-- ================= UPPER GRAND STAFF SYSTEM (Visible Above & Beside Music Stand) ================= -->
       <path
-        d="M 44 140 C 26 152, 32 222, 16 243 C 32 264, 26 334, 44 346 C 32 330, 38 264, 24 243 C 38 222, 32 156, 44 140 Z"
+        d="M 46 66 C 28 78, 34 126, 18 143 C 34 160, 28 208, 46 220 C 34 206, 40 160, 26 143 C 40 126, 34 80, 46 66 Z"
         class="staff-glyph"
       />
-      <line x1="50" y1="140" x2="50" y2="346" class="staff-barline" />
+      <line x1="52" y1="66" x2="52" y2="220" class="staff-barline" />
 
       <!-- Tempo / Expression Marking -->
-      <text x="54" y="106" class="staff-tempo-mark" id="staff-tempo-mark">Andante cantabile</text>
+      <text x="54" y="42" class="staff-tempo-mark" id="staff-tempo-mark">Preludio · Moderato</text>
 
-      <!-- 5-Line Treble Staff (y = 140, 154, 168, 182, 196) -->
-      <g id="treble-staff-lines">
-        <line x1="50" y1="140" x2="1244" y2="140" class="staff-line" />
-        <line x1="50" y1="154" x2="1244" y2="154" class="staff-line" />
-        <line x1="50" y1="168" x2="1244" y2="168" class="staff-line" />
-        <line x1="50" y1="182" x2="1244" y2="182" class="staff-line" />
-        <line x1="50" y1="196" x2="1244" y2="196" class="staff-line" />
+      <!-- Upper Treble Staff (y = 66, 78, 90, 102, 114) -->
+      <g>
+        <line x1="52" y1="66" x2="1322" y2="66" class="staff-line" />
+        <line x1="52" y1="78" x2="1322" y2="78" class="staff-line" />
+        <line x1="52" y1="90" x2="1322" y2="90" class="staff-line" />
+        <line x1="52" y1="102" x2="1322" y2="102" class="staff-line" />
+        <line x1="52" y1="114" x2="1322" y2="114" class="staff-line" />
       </g>
 
-      <!-- 5-Line Bass Staff (y = 290, 304, 318, 332, 346) -->
-      <g id="bass-staff-lines">
-        <line x1="50" y1="290" x2="1244" y2="290" class="staff-line" />
-        <line x1="50" y1="304" x2="1244" y2="304" class="staff-line" />
-        <line x1="50" y1="318" x2="1244" y2="318" class="staff-line" />
-        <line x1="50" y1="332" x2="1244" y2="332" class="staff-line" />
-        <line x1="50" y1="346" x2="1244" y2="346" class="staff-line" />
+      <!-- Upper Bass Staff (y = 172, 184, 196, 208, 220) -->
+      <g>
+        <line x1="52" y1="172" x2="1322" y2="172" class="staff-line" />
+        <line x1="52" y1="184" x2="1322" y2="184" class="staff-line" />
+        <line x1="52" y1="196" x2="1322" y2="196" class="staff-line" />
+        <line x1="52" y1="208" x2="1322" y2="208" class="staff-line" />
+        <line x1="52" y1="220" x2="1322" y2="220" class="staff-line" />
       </g>
 
-      <!-- Measure Barlines & Final Double Bar -->
-      <line x1="440" y1="140" x2="440" y2="346" class="staff-barline" />
-      <line x1="850" y1="140" x2="850" y2="346" class="staff-barline" />
-      <line x1="1237" y1="140" x2="1237" y2="346" class="staff-barline" />
-      <line x1="1244" y1="140" x2="1244" y2="346" class="staff-double-bar" />
+      <!-- Upper Measure Barlines -->
+      <line x1="450" y1="66" x2="450" y2="220" class="staff-barline" />
+      <line x1="900" y1="66" x2="900" y2="220" class="staff-barline" />
+      <line x1="1322" y1="66" x2="1322" y2="220" class="staff-barline" />
 
-      <!-- Vector Engraved Treble Clef (Unobstructed in Left Margin) -->
-      <g transform="translate(58, 115) scale(1.05)">
+      <!-- Upper Treble & Bass Clefs -->
+      <g transform="translate(60, 44) scale(0.92)">
         <path
           d="M 24 96 C 24 104, 14 106, 12 99 C 10 93, 18 89, 21 94 C 17 95, 16 100, 20 100 C 22 100, 22 96, 22 91 L 22 14 C 22 4, 32 2, 35 12 C 38 22, 26 35, 14 48 C 4 59, 4 76, 19 81 C 33 85, 42 74, 40 62 C 38 50, 25 46, 18 55 C 13 61, 16 70, 24 72 C 20 73, 12 67, 14 57 C 17 44, 36 42, 43 56 C 48 68, 40 86, 22 85 L 24 96 Z"
           class="staff-glyph"
         />
       </g>
-
-      <!-- Vector Engraved Bass Clef (Unobstructed in Left Margin) -->
-      <g transform="translate(60, 286)">
+      <g transform="translate(62, 169) scale(0.9)">
         <path
           d="M 12 18 C 12 10, 20 5, 29 7 C 39 9, 43 20, 38 31 C 33 43, 20 52, 9 57 C 18 50, 29 41, 33 29 C 36 19, 32 11, 25 11 C 19 11, 17 15, 20 17 C 23 19, 22 24, 17 24 C 13 24, 12 21, 12 18 Z"
           class="staff-glyph"
@@ -84,39 +90,142 @@
         <circle cx="47" cy="24" r="2.6" class="staff-glyph" />
       </g>
 
-      <!-- Dynamic Time Signature on Both Staves (x = 132) -->
+      <!-- Dynamic Time Signature on Upper System -->
       <g id="time-signature-group">
-        <text x="132" y="166" class="staff-time-sig" id="staff-time-top-treble">4</text>
-        <text x="132" y="195" class="staff-time-sig" id="staff-time-bot-treble">4</text>
-        <text x="132" y="316" class="staff-time-sig" id="staff-time-top-bass">4</text>
-        <text x="132" y="345" class="staff-time-sig" id="staff-time-bot-bass">4</text>
+        <text x="132" y="89" class="staff-time-sig" id="staff-time-top-treble">4</text>
+        <text x="132" y="113" class="staff-time-sig" id="staff-time-bot-treble">4</text>
+        <text x="132" y="195" class="staff-time-sig" id="staff-time-top-bass">4</text>
+        <text x="132" y="219" class="staff-time-sig" id="staff-time-bot-bass">4</text>
       </g>
 
-      <!-- Expressive Engraved Phrase Slurs -->
-      <path d="M 182 154 C 340 94, 880 94, 1185 154" class="staff-slur" />
-      <path d="M 182 338 C 420 392, 920 392, 1195 332" class="staff-slur" />
+      <!-- Upper Engraved Melodic Passage & Beamed Notes (Clearly Visible Above Stand) -->
+      <path d="M 184 82 C 330 42, 570 46, 740 84" class="staff-slur" />
+      <path d="M 935 76 C 1060 44, 1210 50, 1285 88" class="staff-slur" />
 
-      <!-- Supporting Measure Notes Framing Both Left & Right Margins -->
-      <g opacity="0.78">
-        <ellipse cx="1115" cy="168" rx="7.5" ry="5.4" transform="rotate(-18 1115 168)" class="staff-ghost-note" />
-        <line x1="1121.5" y1="166" x2="1121.5" y2="128" class="staff-ghost-stem" />
+      <g class="staff-passage">
+        <!-- Measure 1 supporting notes -->
+        <ellipse cx="268" cy="102" rx="6.8" ry="4.9" transform="rotate(-18 268 102)" class="staff-ghost-note" />
+        <line x1="274" y1="100" x2="274" y2="66" class="staff-ghost-stem" />
+        <ellipse cx="342" cy="90" rx="6.8" ry="4.9" transform="rotate(-18 342 90)" class="staff-ghost-note" />
+        <line x1="348" y1="88" x2="348" y2="56" class="staff-ghost-stem" />
+        <ellipse cx="402" cy="96" rx="6.8" ry="4.9" transform="rotate(-18 402 96)" class="staff-ghost-note" />
+        <line x1="408" y1="94" x2="408" y2="61" class="staff-ghost-stem" />
+        <line x1="348" y1="56" x2="408" y2="61" class="staff-beam" />
 
-        <ellipse cx="1185" cy="182" rx="7.5" ry="5.4" transform="rotate(-18 1185 182)" class="staff-ghost-note" />
-        <line x1="1191.5" y1="180" x2="1191.5" y2="142" class="staff-ghost-stem" />
+        <!-- Measure 2 notes across upper top -->
+        <ellipse cx="520" cy="84" rx="6.8" ry="4.9" transform="rotate(-18 520 84)" class="staff-ghost-note" />
+        <line x1="526" y1="82" x2="526" y2="50" class="staff-ghost-stem" />
+        <ellipse cx="635" cy="78" rx="7.0" ry="5.0" transform="rotate(-18 635 78)" class="staff-ghost-note-open" />
+        <line x1="641" y1="76" x2="641" y2="44" class="staff-ghost-stem" />
+        <ellipse cx="775" cy="90" rx="6.8" ry="4.9" transform="rotate(-18 775 90)" class="staff-ghost-note" />
+        <line x1="781" y1="88" x2="781" y2="55" class="staff-ghost-stem" />
 
-        <ellipse cx="182" cy="332" rx="7.2" ry="5.2" transform="rotate(-18 182 332)" class="staff-ghost-note" />
-        <line x1="188.5" y1="330" x2="188.5" y2="294" class="staff-ghost-stem" />
+        <!-- Measure 3 beamed eighths on upper right -->
+        <ellipse cx="965" cy="84" rx="6.8" ry="4.9" transform="rotate(-18 965 84)" class="staff-ghost-note" />
+        <line x1="971" y1="82" x2="971" y2="50" class="staff-ghost-stem" />
+        <ellipse cx="1040" cy="78" rx="6.8" ry="4.9" transform="rotate(-18 1040 78)" class="staff-ghost-note" />
+        <line x1="1046" y1="76" x2="1046" y2="46" class="staff-ghost-stem" />
+        <line x1="971" y1="50" x2="1046" y2="46" class="staff-beam" />
 
-        <ellipse cx="1150" cy="318" rx="7.2" ry="5.2" transform="rotate(-18 1150 318)" class="staff-ghost-note" />
-        <line x1="1156.5" y1="316" x2="1156.5" y2="280" class="staff-ghost-stem" />
+        <ellipse cx="1145" cy="90" rx="6.8" ry="4.9" transform="rotate(-18 1145 90)" class="staff-ghost-note" />
+        <line x1="1151" y1="88" x2="1151" y2="55" class="staff-ghost-stem" />
+        <ellipse cx="1245" cy="96" rx="7.0" ry="5.0" transform="rotate(-18 1245 96)" class="staff-ghost-note-open" />
+        <line x1="1251" y1="94" x2="1251" y2="60" class="staff-ghost-stem" />
+
+        <!-- Upper bass arpeggio figures left & right -->
+        <ellipse cx="184" cy="208" rx="6.6" ry="4.8" transform="rotate(-18 184 208)" class="staff-ghost-note" />
+        <line x1="190" y1="206" x2="190" y2="174" class="staff-ghost-stem" />
+        <ellipse cx="250" cy="196" rx="6.6" ry="4.8" transform="rotate(-18 250 196)" class="staff-ghost-note" />
+        <line x1="256" y1="194" x2="256" y2="164" class="staff-ghost-stem" />
+        <line x1="190" y1="174" x2="256" y2="164" class="staff-beam" />
+
+        <ellipse cx="1145" cy="202" rx="6.6" ry="4.8" transform="rotate(-18 1145 202)" class="staff-ghost-note" />
+        <line x1="1151" y1="200" x2="1151" y2="168" class="staff-ghost-stem" />
+        <ellipse cx="1245" cy="190" rx="7.0" ry="5.0" transform="rotate(-18 1245 190)" class="staff-ghost-note-open" />
+        <line x1="1251" y1="188" x2="1251" y2="156" class="staff-ghost-stem" />
       </g>
 
-      <!-- Active Illuminated Note on its True Treble Staff Position (x = 182, Unobstructed Left Margin) -->
-      <g id="active-staff-note" class="active-staff-note-group" transform="translate(182, 210)">
-        <circle cx="0" cy="0" r="21" class="active-staff-halo" />
+      <!-- Active Illuminated Struck Note on Upper Treble Staff (x = 184, Unobstructed Left Margin) -->
+      <g id="active-staff-note" class="active-staff-note-group" transform="translate(184, 126)">
+        <circle cx="0" cy="0" r="22" class="active-staff-halo" />
         <line x1="-14" y1="0" x2="14" y2="0" class="active-staff-ledger" id="active-staff-ledger" />
-        <ellipse cx="0" cy="0" rx="8.5" ry="6.1" transform="rotate(-18)" class="active-staff-head" />
-        <line x1="7.5" y1="-2" x2="7.5" y2="-44" class="active-staff-stem" />
+        <ellipse cx="0" cy="0" rx="8.2" ry="5.9" transform="rotate(-18)" class="active-staff-head" />
+        <line x1="7.2" y1="-2" x2="7.2" y2="-40" class="active-staff-stem" />
+      </g>
+
+      <!-- ================= LOWER GRAND STAFF SYSTEM (Visible Below & Beside Music Stand) ================= -->
+      <path
+        d="M 46 438 C 28 450, 34 498, 18 515 C 34 532, 28 580, 46 592 C 34 578, 40 532, 26 515 C 40 498, 34 452, 46 438 Z"
+        class="staff-glyph"
+      />
+      <line x1="52" y1="438" x2="52" y2="592" class="staff-barline" />
+
+      <!-- Lower Treble Staff (y = 438, 450, 462, 474, 486) -->
+      <g>
+        <line x1="52" y1="438" x2="1322" y2="438" class="staff-line" />
+        <line x1="52" y1="450" x2="1322" y2="450" class="staff-line" />
+        <line x1="52" y1="462" x2="1322" y2="462" class="staff-line" />
+        <line x1="52" y1="474" x2="1322" y2="474" class="staff-line" />
+        <line x1="52" y1="486" x2="1322" y2="486" class="staff-line" />
+      </g>
+
+      <!-- Lower Bass Staff (y = 544, 556, 568, 580, 592) -->
+      <g>
+        <line x1="52" y1="544" x2="1322" y2="544" class="staff-line" />
+        <line x1="52" y1="556" x2="1322" y2="556" class="staff-line" />
+        <line x1="52" y1="568" x2="1322" y2="568" class="staff-line" />
+        <line x1="52" y1="580" x2="1322" y2="580" class="staff-line" />
+        <line x1="52" y1="592" x2="1322" y2="592" class="staff-line" />
+      </g>
+
+      <!-- Lower Measure Barlines & Final Double Bar -->
+      <line x1="450" y1="438" x2="450" y2="592" class="staff-barline" />
+      <line x1="900" y1="438" x2="900" y2="592" class="staff-barline" />
+      <line x1="1314" y1="438" x2="1314" y2="592" class="staff-barline" />
+      <line x1="1322" y1="438" x2="1322" y2="592" class="staff-double-bar" />
+
+      <!-- Lower Treble & Bass Clefs -->
+      <g transform="translate(60, 416) scale(0.92)">
+        <path
+          d="M 24 96 C 24 104, 14 106, 12 99 C 10 93, 18 89, 21 94 C 17 95, 16 100, 20 100 C 22 100, 22 96, 22 91 L 22 14 C 22 4, 32 2, 35 12 C 38 22, 26 35, 14 48 C 4 59, 4 76, 19 81 C 33 85, 42 74, 40 62 C 38 50, 25 46, 18 55 C 13 61, 16 70, 24 72 C 20 73, 12 67, 14 57 C 17 44, 36 42, 43 56 C 48 68, 40 86, 22 85 L 24 96 Z"
+          class="staff-glyph"
+        />
+      </g>
+      <g transform="translate(62, 541) scale(0.9)">
+        <path
+          d="M 12 18 C 12 10, 20 5, 29 7 C 39 9, 43 20, 38 31 C 33 43, 20 52, 9 57 C 18 50, 29 41, 33 29 C 36 19, 32 11, 25 11 C 19 11, 17 15, 20 17 C 23 19, 22 24, 17 24 C 13 24, 12 21, 12 18 Z"
+          class="staff-glyph"
+        />
+        <circle cx="47" cy="12" r="2.6" class="staff-glyph" />
+        <circle cx="47" cy="24" r="2.6" class="staff-glyph" />
+      </g>
+
+      <!-- Lower System Slurs & Closing Cadence Notes -->
+      <path d="M 165 468 C 360 426, 780 428, 1245 468" class="staff-slur" />
+      <path d="M 165 578 C 440 622, 920 620, 1245 568" class="staff-slur" />
+
+      <g class="staff-passage">
+        <ellipse cx="172" cy="468" rx="6.8" ry="4.9" transform="rotate(-18 172 468)" class="staff-ghost-note" />
+        <line x1="178" y1="466" x2="178" y2="432" class="staff-ghost-stem" />
+        <ellipse cx="268" cy="456" rx="6.8" ry="4.9" transform="rotate(-18 268 456)" class="staff-ghost-note" />
+        <line x1="274" y1="454" x2="274" y2="422" class="staff-ghost-stem" />
+        <line x1="178" y1="432" x2="274" y2="422" class="staff-beam" />
+
+        <ellipse cx="535" cy="568" rx="6.8" ry="4.9" transform="rotate(-18 535 568)" class="staff-ghost-note" />
+        <line x1="541" y1="566" x2="541" y2="534" class="staff-ghost-stem" />
+        <ellipse cx="785" cy="562" rx="6.8" ry="4.9" transform="rotate(-18 785 562)" class="staff-ghost-note" />
+        <line x1="791" y1="560" x2="791" y2="528" class="staff-ghost-stem" />
+
+        <ellipse cx="1015" cy="462" rx="6.8" ry="4.9" transform="rotate(-18 1015 462)" class="staff-ghost-note" />
+        <line x1="1021" y1="460" x2="1021" y2="428" class="staff-ghost-stem" />
+        <ellipse cx="1115" cy="468" rx="6.8" ry="4.9" transform="rotate(-18 1115 468)" class="staff-ghost-note" />
+        <line x1="1121" y1="466" x2="1121" y2="434" class="staff-ghost-stem" />
+        <line x1="1021" y1="428" x2="1121" y2="434" class="staff-beam" />
+
+        <!-- Final resolved whole-note cadence before double bar -->
+        <ellipse cx="1235" cy="474" rx="7.6" ry="5.3" class="staff-ghost-note-open" />
+        <ellipse cx="1235" cy="568" rx="7.6" ry="5.3" class="staff-ghost-note-open" />
+        <text x="164" y="520" class="staff-dynamic-mark">dolce</text>
       </g>
     </svg>
   </div>
@@ -378,8 +487,8 @@
               <button type="button" class="song-btn" id="song-flymoon" data-song="flymoon">
                 <span>&#9835; Fly Me to the Moon</span>
               </button>
-              <button type="button" class="song-btn" id="song-chopin" data-song="chopin">
-                <span>&#9835; Nocturne Op. 9 No. 2</span>
+              <button type="button" class="song-btn" id="song-talkingmoon" data-song="talkingmoon">
+                <span>&#9835; Talking to the Moon</span>
               </button>
             </div>
             <p class="console-hint">
@@ -389,184 +498,195 @@
         </div>
       </div>
 
-      <!-- Note Dive Room (Floats Over the Living Sheet-Music Score) -->
+      <!-- Note Dive Room: Concert Music Stand Top Over Engraved Sheet-Music Score -->
       <section class="dive-overlay" id="dive-overlay" aria-label="Note Detail Room">
-        <div class="dive-card">
-          <div class="dive-header">
-            <button type="button" class="btn-back-piano" id="btn-exit-dive">
-              <span>&#8592; Back to Piano (Esc)</span>
-            </button>
-            <span class="dive-note-pill" id="dive-note-pill">C · Overture</span>
-          </div>
+        <div class="music-stand">
+          <div class="music-stand-desk">
+            <div class="music-stand-clips" aria-hidden="true">
+              <span class="stand-clip"></span>
+              <span class="stand-lyre-emblem">&#9835;</span>
+              <span class="stand-clip"></span>
+            </div>
 
-          <div class="dive-body" id="dive-body">
-            <!-- C: Overture -->
-            <article class="note-panel panel-split" data-panel="overture">
-              <div>
-                <p class="panel-kicker">Note C · Overture</p>
-                <h2 class="panel-heading">Hey, I'm Tony.</h2>
-                <p class="panel-text">
-                  Senior Software Engineer in Toronto and M.S. Computer Science student at Georgia Tech. Outside of work, I spend most of my free time at the piano.
-                </p>
-              </div>
-              <div class="meta-pills">
-                <div class="meta-pill">
-                  <span class="meta-pill-label">Work</span>
-                  <span>Senior SWE · PointClickCare</span>
-                </div>
-                <div class="meta-pill">
-                  <span class="meta-pill-label">Piano</span>
-                  <span>@thebowandkey &amp; TV's <em>Doc</em> S3</span>
-                </div>
-                <div class="meta-pill">
-                  <span class="meta-pill-label">Study</span>
-                  <span>M.S. CS · Georgia Tech</span>
-                </div>
-              </div>
-            </article>
-
-            <!-- D: Stage & Screen -->
-            <article class="note-panel" data-panel="stage" hidden>
-              <p class="panel-kicker" style="margin-bottom: 0.65rem;">Note D · Stage &amp; Screen</p>
-              <div class="mini-stage-grid">
-                <div class="mini-stage-card">
-                  <div class="mini-stage-thumb">
-                    <img src="assets/images/concert-stage.jpg" alt="Grand piano on a studio set" />
-                  </div>
-                  <div class="mini-stage-info">
-                    <h4>Cast on <em>Doc</em> (Season 3)</h4>
-                    <p>Featured on screen as a pianist in Season 3 of the TV drama <em>Doc</em>.</p>
-                    <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
-                      <button type="button" class="btn-brass" data-play-doc="UmP8oyt6SbY">&#9654; Watch Clip</button>
-                      <a href="https://youtu.be/UmP8oyt6SbY" target="_blank" rel="noopener noreferrer" class="btn-outline">YouTube &#8599;</a>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="mini-stage-card">
-                  <div class="mini-stage-thumb">
-                    <img src="assets/images/bow-and-key.jpg" alt="Violin bow resting across piano keys" />
-                  </div>
-                  <div class="mini-stage-info">
-                    <h4>The Bow and Key</h4>
-                    <p>My YouTube channel for piano covers, classical pieces, and acoustic sessions.</p>
-                    <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
-                      <a href="https://www.youtube.com/@thebowandkey" target="_blank" rel="noopener noreferrer" class="btn-brass">@thebowandkey &#8599;</a>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </article>
-
-            <!-- E: Systems -->
-            <article class="note-panel panel-split" data-panel="systems" hidden>
-              <div>
-                <p class="panel-kicker">Note E · Systems</p>
-                <h2 class="panel-heading">PointClickCare</h2>
-                <p class="panel-text">
-                  Senior Software Engineer building core backend services, high-volume clinical APIs, and AI code-migration workflows. Full technical details live on my resume.
-                </p>
-                <div class="panel-actions">
-                  <a href="assets/Tony_Chen_Resume.pdf" target="_blank" rel="noopener noreferrer" class="btn-brass">
-                    Resume PDF &#8599;
-                  </a>
-                </div>
-              </div>
-              <div class="meta-pills">
-                <div class="meta-pill">
-                  <span class="meta-pill-label">2026 - Now</span>
-                  <span>Senior Software Engineer</span>
-                </div>
-                <div class="meta-pill">
-                  <span class="meta-pill-label">2023 - 2026</span>
-                  <span>Intermediate Software Engineer</span>
-                </div>
-                <div class="meta-pill">
-                  <span class="meta-pill-label">2022 - 2023</span>
-                  <span>Junior Software Engineer</span>
-                </div>
-              </div>
-            </article>
-
-            <!-- F: Builds (GlideGuide removed -> clean 3-card row) -->
-            <article class="note-panel" data-panel="builds" hidden>
-              <p class="panel-kicker" style="margin-bottom: 0.65rem;">Note F · Selected Builds</p>
-              <div class="mini-builds-grid">
-                <a href="https://finalyze-ai-olive.vercel.app/" target="_blank" rel="noopener noreferrer" class="mini-build-link">
-                  <div class="mini-build-top">
-                    <span class="mini-build-name">Finalyze</span>
-                    <span class="mini-build-tag">Gemini &#8599;</span>
-                  </div>
-                  <p class="mini-build-desc">AI spending categorization and visual trends from bank statements.</p>
-                </a>
-
-                <a href="https://tonychen11.github.io/RubiksAlgoGen/" target="_blank" rel="noopener noreferrer" class="mini-build-link">
-                  <div class="mini-build-top">
-                    <span class="mini-build-name">AlgoGen</span>
-                    <span class="mini-build-tag">CFOP &#8599;</span>
-                  </div>
-                  <p class="mini-build-desc">Inverse permutation trainer for Rubik's Cube speedcubing practice.</p>
-                </a>
-
-                <a href="https://tonychen11.github.io/post-creds/" target="_blank" rel="noopener noreferrer" class="mini-build-link">
-                  <div class="mini-build-top">
-                    <span class="mini-build-name">PostCreds</span>
-                    <span class="mini-build-tag">TMDb &#8599;</span>
-                  </div>
-                  <p class="mini-build-desc">Spoiler-free check for whether a movie has a post-credits scene.</p>
-                </a>
-              </div>
-            </article>
-
-            <!-- G: Roots -->
-            <article class="note-panel panel-split" data-panel="roots" hidden>
-              <div class="meta-pills">
-                <div class="meta-pill">
-                  <span class="meta-pill-label">Georgia Tech</span>
-                  <span>M.S. in Computer Science</span>
-                </div>
-                <div class="meta-pill">
-                  <span class="meta-pill-label">Queen's Univ.</span>
-                  <span>B.Comp · Software Design</span>
-                </div>
-              </div>
-              <div>
-                <p class="panel-kicker" style="margin-bottom: 0.55rem;">Note G · Core Stack (Tap to pluck)</p>
-                <div class="chip-cloud">
-                  <button type="button" class="tone-chip" data-chip-freq="261.63">Java</button>
-                  <button type="button" class="tone-chip" data-chip-freq="293.66">Spring Boot</button>
-                  <button type="button" class="tone-chip" data-chip-freq="329.63">TypeScript</button>
-                  <button type="button" class="tone-chip" data-chip-freq="392.00">Next.js &amp; React</button>
-                  <button type="button" class="tone-chip" data-chip-freq="440.00">Python</button>
-                  <button type="button" class="tone-chip" data-chip-freq="523.25">SQL &amp; Redis</button>
-                  <button type="button" class="tone-chip" data-chip-freq="587.33">Docker &amp; K8s</button>
-                  <button type="button" class="tone-chip" data-chip-freq="659.25">Claude &amp; Gemini</button>
-                </div>
-              </div>
-            </article>
-
-            <!-- A: Encore -->
-            <article class="note-panel panel-split" data-panel="encore" hidden>
-              <div>
-                <p class="panel-kicker">Note A · Encore</p>
-                <h2 class="panel-heading">Let's connect.</h2>
-                <p class="panel-text">
-                  Reach out anytime about software engineering, piano, or creative collaborations.
-                </p>
-              </div>
-              <div class="panel-actions" style="margin-top:0;">
-                <button type="button" class="btn-brass" data-copy-email="tony.chen.swe@gmail.com">
-                  <span>Copy Email</span>
+            <div class="dive-card">
+              <div class="dive-header">
+                <button type="button" class="btn-back-piano" id="btn-exit-dive">
+                  <span>&#8592; Back to Piano (Esc)</span>
                 </button>
-                <a href="https://www.youtube.com/@thebowandkey" target="_blank" rel="noopener noreferrer" class="btn-outline">YouTube</a>
-                <a href="https://github.com/tonychen11" target="_blank" rel="noopener noreferrer" class="btn-outline">GitHub</a>
-                <a href="https://www.linkedin.com/in/tonychentc/" target="_blank" rel="noopener noreferrer" class="btn-outline">LinkedIn</a>
-                <a href="assets/Tony_Chen_Resume.pdf" target="_blank" rel="noopener noreferrer" class="btn-outline">Resume PDF &#8599;</a>
+                <span class="dive-note-pill" id="dive-note-pill">C · Overture</span>
               </div>
-            </article>
+
+              <div class="dive-body" id="dive-body">
+                <!-- C: Overture -->
+                <article class="note-panel panel-split" data-panel="overture">
+                  <div>
+                    <p class="panel-kicker">Note C · Overture</p>
+                    <h2 class="panel-heading">Hey, I'm Tony.</h2>
+                    <p class="panel-text">
+                      Senior Software Engineer in Toronto and M.S. Computer Science student at Georgia Tech. Outside of work, I spend most of my free time at the piano.
+                    </p>
+                  </div>
+                  <div class="meta-pills">
+                    <div class="meta-pill">
+                      <span class="meta-pill-label">Work</span>
+                      <span>Senior SWE · PointClickCare</span>
+                    </div>
+                    <div class="meta-pill">
+                      <span class="meta-pill-label">Piano</span>
+                      <span>@thebowandkey &amp; TV's <em>Doc</em> S3</span>
+                    </div>
+                    <div class="meta-pill">
+                      <span class="meta-pill-label">Study</span>
+                      <span>M.S. CS · Georgia Tech</span>
+                    </div>
+                  </div>
+                </article>
+
+                <!-- D: Stage & Screen -->
+                <article class="note-panel" data-panel="stage" hidden>
+                  <p class="panel-kicker" style="margin-bottom: 0.65rem;">Note D · Stage &amp; Screen</p>
+                  <div class="mini-stage-grid">
+                    <div class="mini-stage-card">
+                      <div class="mini-stage-thumb">
+                        <img
+                          src="assets/images/doc-s3-gala.jpg"
+                          alt="Tony Chen at the grand piano on the set of Doc Season 3"
+                          class="doc-gala-img"
+                        />
+                      </div>
+                      <div class="mini-stage-info">
+                        <h4>Cast on <em>Doc</em> (Season 3)</h4>
+                        <p>Featured on screen as a gala pianist in Season 3 (Ep. 9) of the TV drama <em>Doc</em>.</p>
+                        <div class="stage-card-actions">
+                          <button type="button" class="btn-brass" data-play-doc="UmP8oyt6SbY">&#9654; Watch Clip</button>
+                          <a href="https://youtu.be/UmP8oyt6SbY" target="_blank" rel="noopener noreferrer" class="btn-outline">YouTube &#8599;</a>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="mini-stage-card">
+                      <div class="mini-stage-thumb">
+                        <img src="assets/images/bow-and-key.jpg" alt="Violin bow resting across piano keys" />
+                      </div>
+                      <div class="mini-stage-info">
+                        <h4>The Bow and Key</h4>
+                        <p>My YouTube channel featuring piano covers, duets, and performances.</p>
+                        <div class="stage-card-actions">
+                          <a href="https://www.youtube.com/@thebowandkey" target="_blank" rel="noopener noreferrer" class="btn-brass">@thebowandkey &#8599;</a>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+
+                <!-- E: Systems -->
+                <article class="note-panel panel-split" data-panel="systems" hidden>
+                  <div>
+                    <p class="panel-kicker">Note E · Systems</p>
+                    <h2 class="panel-heading">PointClickCare</h2>
+                    <p class="panel-text">
+                      Senior Software Engineer building core backend services, high-volume clinical APIs, and AI code-migration workflows. Full technical details live on my resume.
+                    </p>
+                    <div class="panel-actions">
+                      <a href="assets/Tony_Chen_Resume.pdf" target="_blank" rel="noopener noreferrer" class="btn-brass">
+                        Resume PDF &#8599;
+                      </a>
+                    </div>
+                  </div>
+                  <div class="meta-pills">
+                    <div class="meta-pill">
+                      <span class="meta-pill-label">2026 - Now</span>
+                      <span>Senior Software Engineer</span>
+                    </div>
+                    <div class="meta-pill">
+                      <span class="meta-pill-label">2023 - 2026</span>
+                      <span>Intermediate Software Engineer</span>
+                    </div>
+                    <div class="meta-pill">
+                      <span class="meta-pill-label">2022 - 2023</span>
+                      <span>Junior Software Engineer</span>
+                    </div>
+                  </div>
+                </article>
+
+                <!-- F: Builds -->
+                <article class="note-panel" data-panel="builds" hidden>
+                  <p class="panel-kicker" style="margin-bottom: 0.65rem;">Note F · Selected Builds</p>
+                  <div class="mini-builds-grid">
+                    <a href="https://finalyze-ai-olive.vercel.app/" target="_blank" rel="noopener noreferrer" class="mini-build-link">
+                      <div class="mini-build-top">
+                        <span class="mini-build-name">Finalyze</span>
+                        <span class="mini-build-tag">Gemini &#8599;</span>
+                      </div>
+                      <p class="mini-build-desc">AI spending categorization and visual trends from bank statements.</p>
+                    </a>
+
+                    <a href="https://tonychen11.github.io/RubiksAlgoGen/" target="_blank" rel="noopener noreferrer" class="mini-build-link">
+                      <div class="mini-build-top">
+                        <span class="mini-build-name">AlgoGen</span>
+                        <span class="mini-build-tag">CFOP &#8599;</span>
+                      </div>
+                      <p class="mini-build-desc">Inverse permutation trainer for Rubik's Cube speedcubing practice.</p>
+                    </a>
+
+                    <a href="https://tonychen11.github.io/post-creds/" target="_blank" rel="noopener noreferrer" class="mini-build-link">
+                      <div class="mini-build-top">
+                        <span class="mini-build-name">PostCreds</span>
+                        <span class="mini-build-tag">TMDb &#8599;</span>
+                      </div>
+                      <p class="mini-build-desc">Spoiler-free check for whether a movie has a post-credits scene.</p>
+                    </a>
+                  </div>
+                </article>
+
+                <!-- G: Roots -->
+                <article class="note-panel panel-split" data-panel="roots" hidden>
+                  <div class="meta-pills">
+                    <div class="meta-pill">
+                      <span class="meta-pill-label">Georgia Tech</span>
+                      <span>M.S. in Computer Science</span>
+                    </div>
+                    <div class="meta-pill">
+                      <span class="meta-pill-label">Queen's Univ.</span>
+                      <span>B.Comp · Software Design</span>
+                    </div>
+                  </div>
+                  <div class="stack-quip-box">
+                    <p class="panel-kicker" style="margin-bottom: 0.5rem;">Note G · Core Stack</p>
+                    <div class="chip-cloud">
+                      <button type="button" class="tone-chip tone-chip-featured" data-chip-chord="claude">
+                        <span>&#9835; Claude</span>
+                      </button>
+                    </div>
+                    <p class="stack-quip-note">Everything else is on the resume.</p>
+                  </div>
+                </article>
+
+                <!-- A: Encore -->
+                <article class="note-panel panel-split" data-panel="encore" hidden>
+                  <div>
+                    <p class="panel-kicker">Note A · Encore</p>
+                    <h2 class="panel-heading">Let's connect.</h2>
+                    <p class="panel-text">
+                      Reach out anytime about software engineering, piano, or creative collaborations.
+                    </p>
+                  </div>
+                  <div class="panel-actions" style="margin-top:0;">
+                    <button type="button" class="btn-brass" data-copy-email="tony.chen.swe@gmail.com">
+                      <span>Copy Email</span>
+                    </button>
+                    <a href="https://www.youtube.com/@thebowandkey" target="_blank" rel="noopener noreferrer" class="btn-outline">YouTube</a>
+                    <a href="https://github.com/tonychen11" target="_blank" rel="noopener noreferrer" class="btn-outline">GitHub</a>
+                    <a href="https://www.linkedin.com/in/tonychentc/" target="_blank" rel="noopener noreferrer" class="btn-outline">LinkedIn</a>
+                    <a href="assets/Tony_Chen_Resume.pdf" target="_blank" rel="noopener noreferrer" class="btn-outline">Resume PDF &#8599;</a>
+                  </div>
+                </article>
+              </div>
+            </div>
           </div>
 
-          <div class="dive-footer">
+          <!-- Music Stand Tactile Sheet-Rest Ledge (Holds the Section Note Tabs) -->
+          <div class="music-stand-ledge">
             <div class="note-tabs" aria-label="Jump to another note">
               <button type="button" class="note-tab is-active" data-open-section="overture" data-tab-note="C4">
                 <span class="note-tab-letter">C</span><span>Overture</span>
@@ -587,6 +707,12 @@
                 <span class="note-tab-letter">A</span><span>Encore</span>
               </button>
             </div>
+          </div>
+
+          <!-- Music Stand Brass Collar & Center Post -->
+          <div class="music-stand-post" aria-hidden="true">
+            <span class="stand-collar"></span>
+            <span class="stand-shaft"></span>
           </div>
         </div>
       </section>

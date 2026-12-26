@@ -22,7 +22,7 @@
       this.muted = false;
       this.sustain = true;
       this.momentaryPedal = false;
-      this.scheduledSongGains = [];
+      this.activeSongSession = null;
     }
 
     init() {
@@ -106,30 +106,74 @@
       return buf;
     }
 
-    cancelScheduledSongVoices() {
-      if (!this.ctx || !this.scheduledSongGains.length) {
-        this.scheduledSongGains = [];
-        return;
-      }
-      const now = this.ctx.currentTime;
-      this.scheduledSongGains.forEach((g) => {
-        try {
-          g.gain.cancelScheduledValues(now);
-          g.gain.setTargetAtTime(0.0001, now, 0.025);
-        } catch (_) {
-          // Ignore already completed nodes
-        }
-      });
-      this.scheduledSongGains = [];
+    startSongSession() {
+      this.cancelScheduledSongVoices();
+      this.init();
+      if (!this.ctx) return null;
+
+      const dryBus = this.ctx.createGain();
+      const wetBus = this.ctx.createGain();
+      dryBus.gain.setValueAtTime(1, this.ctx.currentTime);
+      wetBus.gain.setValueAtTime(1, this.ctx.currentTime);
+
+      dryBus.connect(this.dryGain);
+      wetBus.connect(this.convolver);
+
+      const session = { dryBus, wetBus, sources: [] };
+      this.activeSongSession = session;
+      return session;
     }
 
-    playNote(freq, velocity = 0.75, startOffsetSec = 0, trackForSong = false) {
+    cancelScheduledSongVoices() {
+      const session = this.activeSongSession;
+      this.activeSongSession = null;
+      if (!this.ctx || !session) return;
+
+      const now = this.ctx.currentTime;
+      try {
+        session.dryBus.gain.cancelScheduledValues(now);
+        session.dryBus.gain.setValueAtTime(session.dryBus.gain.value, now);
+        session.dryBus.gain.linearRampToValueAtTime(0.0001, now + 0.035);
+
+        session.wetBus.gain.cancelScheduledValues(now);
+        session.wetBus.gain.setValueAtTime(session.wetBus.gain.value, now);
+        session.wetBus.gain.linearRampToValueAtTime(0.0001, now + 0.035);
+      } catch (_) {
+        // Ignore ramp errors on suspended contexts
+      }
+
+      // Stop and disconnect all future scheduled oscillators AND hammer buffers after 45ms damper fade
+      setTimeout(() => {
+        session.sources.forEach((src) => {
+          try {
+            src.stop();
+          } catch (_) {
+            // Already finished
+          }
+          try {
+            src.disconnect();
+          } catch (_) {
+            // Already disconnected
+          }
+        });
+        try {
+          session.dryBus.disconnect();
+          session.wetBus.disconnect();
+        } catch (_) {
+          // Ignore
+        }
+      }, 48);
+    }
+
+    playNote(freq, velocity = 0.75, startOffsetSec = 0, songSession = null) {
       if (this.muted) return;
       this.init();
       if (!this.ctx) return;
 
       const t0 = this.ctx.currentTime + Math.max(0, startOffsetSec);
       const decayTime = this.isSustaining ? 3.15 : 1.05;
+      const outDry = songSession ? songSession.dryBus : this.dryGain;
+      const outWet = songSession ? songSession.wetBus : this.convolver;
 
       // Smooth dynamic low-pass filter for warm singing cantabile tone
       const voiceFilter = this.ctx.createBiquadFilter();
@@ -141,7 +185,7 @@
       voiceFilter.frequency.exponentialRampToValueAtTime(settleCutoff, t0 + decayTime * 0.72);
       voiceFilter.Q.setValueAtTime(0.75, t0);
 
-      // Legato envelope: gentle bloom without an abrupt 200ms drop so melodies sing seamlessly
+      // Legato envelope: gentle bloom so solo melodies sing seamlessly
       const voiceGain = this.ctx.createGain();
       const amp = Math.max(0.05, Math.min(1, velocity)) * 0.26;
       voiceGain.gain.setValueAtTime(0.0001, t0);
@@ -150,13 +194,9 @@
       voiceGain.gain.exponentialRampToValueAtTime(amp * 0.34, t0 + 1.35);
       voiceGain.gain.exponentialRampToValueAtTime(0.0001, t0 + decayTime);
 
-      if (trackForSong) {
-        this.scheduledSongGains.push(voiceGain);
-      }
-
       voiceFilter.connect(voiceGain);
-      voiceGain.connect(this.dryGain);
-      voiceGain.connect(this.convolver);
+      voiceGain.connect(outDry);
+      voiceGain.connect(outWet);
 
       const partials = [
         { mult: 1.0,   detune: -1.2, gain: 0.68, type: 'triangle', durScale: 1.0 },
@@ -182,9 +222,12 @@
 
         osc.start(t0);
         osc.stop(t0 + pDur + 0.05);
+        if (songSession) {
+          songSession.sources.push(osc);
+        }
       });
 
-      // Subtle felt-wood hammer touch (kept soft so fast Chopin turns never sound choppy)
+      // Subtle felt-wood hammer touch routed through outDry so stopping a song silences future clicks too
       if (this.noiseBuffer) {
         const hammer = this.ctx.createBufferSource();
         hammer.buffer = this.noiseBuffer;
@@ -200,8 +243,11 @@
 
         hammer.connect(hFilter);
         hFilter.connect(hGain);
-        hGain.connect(this.dryGain);
+        hGain.connect(outDry);
         hammer.start(t0);
+        if (songSession) {
+          songSession.sources.push(hammer);
+        }
       }
     }
   }
@@ -390,76 +436,125 @@
 
   function buildFlyMeToTheMoon() {
     // Fly Me to the Moon (Bart Howard, 4/4 medium swing, solo right-hand melody)
-    const q = 0.47; // 1 quarter beat in seconds (~127 BPM relaxed swing)
+    // Every active measure uses the signature 4/4 swing cell: dotted-quarter (0.0), swung 8th (1.54), quarter (2.0), quarter (3.0)
+    // Bar 1 (Am7):   C5 - B4 - A4 - G4   ("Fly me to the")
+    // Bar 2 (Dm7):   F4 - G4 - A4 - C5   ("moon, let me play")
+    // Bar 3 (G7):    B4 - A4 - G4 - F4   ("a-mong the sta-")
+    // Bar 4 (Cmaj7): E4                  ("-ars")
+    // Bar 5 (Fmaj7): A4 - G4 - F4 - E4   ("Let me see what")
+    // Bar 6 (Bm7b5): D4 - E4 - F4 - A4   ("spring is like on")
+    // Bar 7 (E7b9):  G#4 - F4 - E4 - D4  ("Ju-pi-ter and")
+    // Bar 8 (Am7):   C4                  ("Mars")
+    const q = 0.44; // 1 quarter beat in seconds (~136 BPM relaxed jazz swing)
     const raw = [
-      // "Fly me to the moon"
-      { note: 'C5',  beat: 0.0,   vel: 0.80, hold: 0.66 },
-      { note: 'B4',  beat: 1.58,  vel: 0.70, hold: 0.22 },
-      { note: 'A4',  beat: 2.0,   vel: 0.75, hold: 0.42 },
-      { note: 'G4',  beat: 3.0,   vel: 0.70, hold: 0.42 },
-      { note: 'F4',  beat: 4.0,   vel: 0.77, hold: 1.10 },
-      // "let me play among the stars"
-      { note: 'G4',  beat: 6.58,  vel: 0.68, hold: 0.22 },
-      { note: 'A4',  beat: 7.0,   vel: 0.73, hold: 0.42 },
-      { note: 'C5',  beat: 8.0,   vel: 0.80, hold: 0.66 },
-      { note: 'B4',  beat: 9.58,  vel: 0.72, hold: 0.22 },
-      { note: 'A4',  beat: 10.0,  vel: 0.74, hold: 0.42 },
-      { note: 'G4',  beat: 11.0,  vel: 0.69, hold: 0.42 },
-      { note: 'F4',  beat: 12.0,  vel: 0.72, hold: 0.64 },
-      { note: 'E4',  beat: 13.58, vel: 0.74, hold: 1.05 },
+      // Bar 1: "Fly me to the"
+      { note: 'C5',  beat: 0.00,  vel: 0.80, hold: 0.64 },
+      { note: 'B4',  beat: 1.54,  vel: 0.70, hold: 0.20 },
+      { note: 'A4',  beat: 2.00,  vel: 0.75, hold: 0.40 },
+      { note: 'G4',  beat: 3.00,  vel: 0.71, hold: 0.40 },
 
-      // "Let me see what spring is like"
-      { note: 'A4',  beat: 16.0,  vel: 0.75, hold: 0.66 },
-      { note: 'G4',  beat: 17.58, vel: 0.68, hold: 0.22 },
-      { note: 'F4',  beat: 18.0,  vel: 0.71, hold: 0.42 },
-      { note: 'E4',  beat: 19.0,  vel: 0.67, hold: 0.42 },
-      { note: 'D4',  beat: 20.0,  vel: 0.73, hold: 0.68 },
-      { note: 'E4',  beat: 21.58, vel: 0.65, hold: 0.22 },
-      { note: 'F4',  beat: 22.0,  vel: 0.68, hold: 0.42 },
-      { note: 'A4',  beat: 23.0,  vel: 0.71, hold: 0.42 },
+      // Bar 2: "moon, let me play" (up G -> A -> C cleanly in Bar 2)
+      { note: 'F4',  beat: 4.00,  vel: 0.78, hold: 0.65 },
+      { note: 'G4',  beat: 5.54,  vel: 0.69, hold: 0.20 },
+      { note: 'A4',  beat: 6.00,  vel: 0.74, hold: 0.40 },
+      { note: 'C5',  beat: 7.00,  vel: 0.80, hold: 0.42 },
 
-      // "on Jupiter and Mars" (gentle slowdown & fade-off)
-      { note: 'G#4', beat: 24.0,  vel: 0.68, hold: 0.68 },
-      { note: 'F4',  beat: 25.62, vel: 0.58, hold: 0.24 },
-      { note: 'E4',  beat: 26.15, vel: 0.52, hold: 0.46 },
-      { note: 'D4',  beat: 27.25, vel: 0.44, hold: 0.52 },
-      { note: 'C4',  beat: 28.55, vel: 0.34, hold: 1.45 }
+      // Bar 3: "a-mong the sta-" (down B -> A -> G -> F cleanly in Bar 3)
+      { note: 'B4',  beat: 8.00,  vel: 0.77, hold: 0.64 },
+      { note: 'A4',  beat: 9.54,  vel: 0.71, hold: 0.20 },
+      { note: 'G4',  beat: 10.00, vel: 0.73, hold: 0.40 },
+      { note: 'F4',  beat: 11.00, vel: 0.70, hold: 0.40 },
+
+      // Bar 4: "-ars" (lands squarely on Bar 4 Beat 1)
+      { note: 'E4',  beat: 12.00, vel: 0.75, hold: 1.35 },
+
+      // Bar 5: "Let me see what"
+      { note: 'A4',  beat: 16.00, vel: 0.76, hold: 0.64 },
+      { note: 'G4',  beat: 17.54, vel: 0.68, hold: 0.20 },
+      { note: 'F4',  beat: 18.00, vel: 0.72, hold: 0.40 },
+      { note: 'E4',  beat: 19.00, vel: 0.68, hold: 0.40 },
+
+      // Bar 6: "spring is like on"
+      { note: 'D4',  beat: 20.00, vel: 0.74, hold: 0.64 },
+      { note: 'E4',  beat: 21.54, vel: 0.66, hold: 0.20 },
+      { note: 'F4',  beat: 22.00, vel: 0.70, hold: 0.40 },
+      { note: 'A4',  beat: 23.00, vel: 0.72, hold: 0.40 },
+
+      // Bar 7-8: "Ju-pi-ter and Mars" (gentle slowdown & fade-off)
+      { note: 'G#4', beat: 24.00, vel: 0.70, hold: 0.66 },
+      { note: 'F4',  beat: 25.58, vel: 0.60, hold: 0.22 },
+      { note: 'E4',  beat: 26.10, vel: 0.54, hold: 0.44 },
+      { note: 'D4',  beat: 27.20, vel: 0.45, hold: 0.48 },
+      { note: 'C4',  beat: 28.45, vel: 0.35, hold: 1.50 }
     ];
     return raw.map((s) => ({ note: s.note, sec: s.beat * q, vel: s.vel, holdSec: s.hold }));
   }
 
-  function buildChopinNocturne() {
-    // Chopin - Nocturne in E-flat Major, Op. 9 No. 2 (12/8 Andante dolce e legato, solo RH)
-    const e = 0.44; // 1 eighth pulse in 12/8
+  function buildTalkingToTheMoon() {
+    // Bruno Mars - Talking to the Moon (Chorus in C Minor: 100% contained in our single C4..C5 octave!)
+    // "Talking to the moon / Trying to get to you / In hopes you're on the other side talking to me too /
+    //  Or am I a fool who sits alone talking to the moon?"
+    const q = 0.73; // 1 quarter beat in seconds (~82 BPM soulful piano ballad)
     const raw = [
-      // Pickup Bb3 into Bar 1 singing G4
-      { note: 'Bb3', pulse: 0.0,   vel: 0.54, hold: 0.40 },
-      { note: 'G4',  pulse: 1.0,   vel: 0.78, hold: 1.75 },
+      // Pickup: "Tal-king to the"
+      { note: 'C4',  beat: 0.00,  vel: 0.62, hold: 0.17 },
+      { note: 'D4',  beat: 0.25,  vel: 0.65, hold: 0.17 },
+      { note: 'Eb4', beat: 0.50,  vel: 0.68, hold: 0.17 },
+      { note: 'C4',  beat: 0.75,  vel: 0.64, hold: 0.17 },
+      // Bar 1-2: "moo - oo - oon"
+      { note: 'Bb4', beat: 1.00,  vel: 0.82, hold: 1.05 },
+      { note: 'Ab4', beat: 2.50,  vel: 0.74, hold: 0.68 },
+      { note: 'G4',  beat: 3.50,  vel: 0.76, hold: 2.10 },
 
-      // Graceful unhurried legato turn into beat 3 Eb4
-      { note: 'F4',  pulse: 5.15,  vel: 0.54, hold: 0.26 },
-      { note: 'G4',  pulse: 5.80,  vel: 0.58, hold: 0.26 },
-      { note: 'F4',  pulse: 6.45,  vel: 0.53, hold: 0.26 },
-      { note: 'Eb4', pulse: 7.10,  vel: 0.72, hold: 1.85 },
-      { note: 'Bb3', pulse: 11.95, vel: 0.52, hold: 0.40 },
+      // Pickup: "Try-na get to"
+      { note: 'C4',  beat: 8.00,  vel: 0.62, hold: 0.17 },
+      { note: 'D4',  beat: 8.25,  vel: 0.65, hold: 0.17 },
+      { note: 'Eb4', beat: 8.50,  vel: 0.68, hold: 0.17 },
+      { note: 'C4',  beat: 8.75,  vel: 0.64, hold: 0.17 },
+      // Bar 3-4: "you - oo - ou"
+      { note: 'Bb4', beat: 9.00,  vel: 0.81, hold: 1.05 },
+      { note: 'Ab4', beat: 10.50, vel: 0.73, hold: 0.68 },
+      { note: 'G4',  beat: 11.50, vel: 0.75, hold: 2.05 },
 
-      // Bar 2: G4 - C4 | high C5 | G4 - Bb4 | Ab4 - G4
-      { note: 'G4',  pulse: 13.0,  vel: 0.73, hold: 0.80 },
-      { note: 'C4',  pulse: 15.0,  vel: 0.58, hold: 0.40 },
-      { note: 'C5',  pulse: 16.0,  vel: 0.82, hold: 1.25 },
-      { note: 'G4',  pulse: 19.0,  vel: 0.67, hold: 0.80 },
-      { note: 'Bb4', pulse: 21.0,  vel: 0.70, hold: 0.40 },
-      { note: 'Ab4', pulse: 22.0,  vel: 0.66, hold: 0.80 },
-      { note: 'G4',  pulse: 24.0,  vel: 0.62, hold: 0.42 },
+      // "In hopes you're on the o-ther side"
+      { note: 'G4',  beat: 16.00, vel: 0.68, hold: 0.34 },
+      { note: 'Ab4', beat: 16.50, vel: 0.72, hold: 0.34 },
+      { note: 'G4',  beat: 17.00, vel: 0.74, hold: 0.34 },
+      { note: 'Ab4', beat: 17.50, vel: 0.76, hold: 0.34 },
+      { note: 'G4',  beat: 18.00, vel: 0.73, hold: 0.34 },
+      { note: 'Ab4', beat: 18.50, vel: 0.76, hold: 0.34 },
+      { note: 'G4',  beat: 19.00, vel: 0.73, hold: 0.34 },
+      { note: 'F4',  beat: 19.50, vel: 0.77, hold: 1.25 },
 
-      // Bar 3: F4 | G4 - D4 | Eb4 ... C4 (ritardando & soft fade-off)
-      { note: 'F4',  pulse: 25.05, vel: 0.65, hold: 1.25 },
-      { note: 'G4',  pulse: 28.25, vel: 0.60, hold: 0.86 },
-      { note: 'D4',  pulse: 30.45, vel: 0.50, hold: 0.52 },
-      { note: 'Eb4', pulse: 31.75, vel: 0.46, hold: 1.45 },
-      { note: 'C4',  pulse: 35.40, vel: 0.32, hold: 1.65 }
+      // "tal-king to me too" (peaks right on C5!)
+      { note: 'G4',  beat: 21.50, vel: 0.72, hold: 0.34 },
+      { note: 'Bb4', beat: 22.00, vel: 0.78, hold: 0.34 },
+      { note: 'Bb4', beat: 22.50, vel: 0.76, hold: 0.34 },
+      { note: 'C5',  beat: 23.00, vel: 0.84, hold: 0.36 },
+      { note: 'G4',  beat: 23.50, vel: 0.76, hold: 1.05 },
+
+      // "Or am I a fool"
+      { note: 'G4',  beat: 25.00, vel: 0.71, hold: 0.34 },
+      { note: 'Eb4', beat: 25.50, vel: 0.68, hold: 0.34 },
+      { note: 'F4',  beat: 26.00, vel: 0.72, hold: 0.34 },
+      { note: 'Eb4', beat: 26.50, vel: 0.66, hold: 0.34 },
+      { note: 'C4',  beat: 27.00, vel: 0.73, hold: 1.05 },
+
+      // "who sits a-lone"
+      { note: 'Eb4', beat: 28.50, vel: 0.66, hold: 0.34 },
+      { note: 'G4',  beat: 29.00, vel: 0.72, hold: 0.34 },
+      { note: 'Eb4', beat: 29.50, vel: 0.66, hold: 0.34 },
+      { note: 'F4',  beat: 30.00, vel: 0.70, hold: 1.05 },
+
+      // "tal-king to the moon" (gentle ritardando & warm fade-off)
+      { note: 'G4',  beat: 31.55, vel: 0.63, hold: 0.38 },
+      { note: 'F4',  beat: 32.10, vel: 0.57, hold: 0.38 },
+      { note: 'Eb4', beat: 32.68, vel: 0.51, hold: 0.40 },
+      { note: 'D4',  beat: 33.30, vel: 0.45, hold: 0.42 },
+      { note: 'Eb4', beat: 33.98, vel: 0.39, hold: 0.48 },
+      { note: 'C4',  beat: 34.78, vel: 0.32, hold: 1.65 }
     ];
-    return raw.map((s) => ({ note: s.note, sec: s.pulse * e, vel: s.vel, holdSec: s.hold }));
+    return raw.map((s) => ({ note: s.note, sec: s.beat * q, vel: s.vel, holdSec: s.hold }));
   }
 
   const SONGS = {
@@ -471,24 +566,24 @@
       title: 'Fly Me to the Moon',
       steps: buildFlyMeToTheMoon()
     },
-    chopin: {
-      title: 'Nocturne Op. 9 No. 2',
-      steps: buildChopinNocturne()
+    talkingmoon: {
+      title: 'Talking to the Moon',
+      steps: buildTalkingToTheMoon()
     }
   };
 
   /* ------------------------------------------------------------------------
-     5. Section & Sheet-Music Staff Metadata (True Treble Staff Y Positions)
-        Treble lines: E=196, G=182, B=168, D=154, F=140
-        Spaces: D=203, F=189, A=175; Middle C=210 (with ledger line)
+     5. Section & Upper Grand-Staff Metadata (True Upper Treble Staff Y Positions)
+        Upper Treble lines: E=114, G=102, B=90, D=78, F=66
+        Spaces: D=120, F=108, A=96; Middle C=126 (with ledger line)
      ------------------------------------------------------------------------ */
   const SECTION_META = {
-    overture: { note: 'C', staffY: 210, ledger: true,  timeTop: '4',  timeBot: '4', tempo: 'Preludio · Moderato',       title: 'Overture' },
-    stage:    { note: 'D', staffY: 203, ledger: false, timeTop: '3',  timeBot: '4', tempo: 'Valzer · Espressivo',       title: 'Stage' },
-    systems:  { note: 'E', staffY: 196, ledger: false, timeTop: '4',  timeBot: '4', tempo: 'Risoluto · Tempo giusto',   title: 'Systems' },
-    builds:   { note: 'F', staffY: 189, ledger: false, timeTop: '6',  timeBot: '8', tempo: 'Allegretto scherzando',     title: 'Builds' },
-    roots:    { note: 'G', staffY: 182, ledger: false, timeTop: '2',  timeBot: '4', tempo: 'Semplice',                  title: 'Roots' },
-    encore:   { note: 'A', staffY: 175, ledger: false, timeTop: '12', timeBot: '8', tempo: 'Andante cantabile',         title: 'Encore' }
+    overture: { note: 'C', staffY: 126, ledger: true,  timeTop: '4',  timeBot: '4', tempo: 'Preludio · Moderato',       title: 'Overture' },
+    stage:    { note: 'D', staffY: 120, ledger: false, timeTop: '3',  timeBot: '4', tempo: 'Valzer · Espressivo',       title: 'Stage' },
+    systems:  { note: 'E', staffY: 114, ledger: false, timeTop: '4',  timeBot: '4', tempo: 'Risoluto · Tempo giusto',   title: 'Systems' },
+    builds:   { note: 'F', staffY: 108, ledger: false, timeTop: '6',  timeBot: '8', tempo: 'Allegretto scherzando',     title: 'Builds' },
+    roots:    { note: 'G', staffY: 102, ledger: false, timeTop: '2',  timeBot: '4', tempo: 'Semplice',                  title: 'Roots' },
+    encore:   { note: 'A', staffY: 96,  ledger: false, timeTop: '12', timeBot: '8', tempo: 'Andante cantabile',         title: 'Encore' }
   };
 
   /* ------------------------------------------------------------------------
@@ -500,7 +595,7 @@
   const rootHtml = document.documentElement;
   const diveBody = document.getElementById('dive-body');
   const diveNotePill = document.getElementById('dive-note-pill');
-  const diveRipple = document.getElementById('dive-ripple');
+  const diveNoteBurst = document.getElementById('dive-note-burst');
   const fallboardStatus = document.getElementById('fallboard-status');
 
   const staffNoteGroup = document.getElementById('active-staff-note');
@@ -534,12 +629,19 @@
   let activeSongKey = null;
   let songUiTimers = [];
 
-  // Bind interactive chips, inline Doc clip, and email copy inside panels
+  // Bind interactive Claude chip chord, inline Doc clip, and email copy inside panels
   if (diveBody) {
     diveBody.querySelectorAll('.tone-chip').forEach((chip) => {
       chip.addEventListener('click', () => {
+        if (chip.dataset.chipChord === 'claude') {
+          // Warm rolled Cmaj7 arpeggio for the deadpan single-item stack
+          [261.63, 329.63, 392.00, 493.88, 523.25].forEach((f, idx) => {
+            piano.playNote(f, 0.56 + idx * 0.04, idx * 0.055, null);
+          });
+          return;
+        }
         const freq = parseFloat(chip.dataset.chipFreq || '440');
-        piano.playNote(freq, 0.68);
+        piano.playNote(freq, 0.68, 0, null);
       });
     });
 
@@ -548,7 +650,6 @@
         const videoId = watchBtn.dataset.playDoc || 'UmP8oyt6SbY';
         const card = watchBtn.closest('.mini-stage-card');
         if (!card) return;
-        card.style.gridTemplateColumns = '1fr';
         card.innerHTML = `
           <div class="inline-video-box">
             <iframe
@@ -575,8 +676,8 @@
           document.execCommand('copy');
           t.remove();
         }
-        piano.playNote(523.25, 0.58, 0);
-        piano.playNote(659.25, 0.64, 0.11);
+        piano.playNote(523.25, 0.58, 0, null);
+        piano.playNote(659.25, 0.64, 0.11, null);
         const span = copyBtn.querySelector('span');
         if (span) {
           span.textContent = `Copied ${email}`;
@@ -588,7 +689,7 @@
 
   function updateSheetMusicBackdrop(sec) {
     if (staffNoteGroup) {
-      staffNoteGroup.setAttribute('transform', `translate(182, ${sec.staffY})`);
+      staffNoteGroup.setAttribute('transform', `translate(184, ${sec.staffY})`);
     }
     if (staffLedger) {
       staffLedger.style.display = sec.ledger ? 'block' : 'none';
@@ -602,17 +703,22 @@
     if (timeBotBass) timeBotBass.textContent = sec.timeBot;
   }
 
-  function triggerDiveRipple(originEl) {
+  function triggerDiveNoteBurst(originEl) {
     if (originEl) {
       const rect = originEl.getBoundingClientRect();
       const pctX = ((rect.left + rect.width / 2) / Math.max(1, window.innerWidth)) * 100;
+      const pctY = ((rect.top + rect.height * 0.42) / Math.max(1, window.innerHeight)) * 100;
       rootHtml.style.setProperty('--dive-origin-x', `${pctX.toFixed(1)}%`);
+      rootHtml.style.setProperty('--dive-origin-y', `${pctY.toFixed(1)}%`);
+    } else {
+      rootHtml.style.setProperty('--dive-origin-x', '50%');
+      rootHtml.style.setProperty('--dive-origin-y', '58%');
     }
-    if (diveRipple && !rootHtml.classList.contains('is-dived')) {
-      diveRipple.classList.remove('is-rippling');
-      // Trigger reflow so animation restarts cleanly
-      void diveRipple.offsetWidth;
-      diveRipple.classList.add('is-rippling');
+
+    if (diveNoteBurst) {
+      diveNoteBurst.classList.remove('is-animating');
+      void diveNoteBurst.offsetWidth;
+      diveNoteBurst.classList.add('is-animating');
     }
   }
 
@@ -620,7 +726,7 @@
     const sec = SECTION_META[sectionId];
     if (!sec || !diveBody) return;
 
-    triggerDiveRipple(originEl);
+    triggerDiveNoteBurst(originEl);
     updateSheetMusicBackdrop(sec);
 
     diveBody.querySelectorAll('.note-panel').forEach((panel) => {
@@ -661,7 +767,7 @@
   function strikeImmediate(noteName, velocity = 0.78, holdMs = 230) {
     const freq = PITCHES[noteName];
     if (!freq) return;
-    piano.playNote(freq, velocity, 0, false);
+    piano.playNote(freq, velocity, 0, null);
 
     const norm = VISIBLE_KEY_NORMALIZE[noteName];
     if (norm) {
@@ -694,7 +800,7 @@
     if (!song) return;
 
     stopSong();
-    piano.init();
+    const songSession = piano.startSongSession();
     activeSongKey = songKey;
 
     const btn = document.querySelector(`.song-btn[data-song="${songKey}"]`);
@@ -706,7 +812,7 @@
     const leadInSec = 0.05;
     let maxEndSec = 0;
 
-    // Schedule all audio notes on Web Audio's hardware clock for zero rhythm jitter
+    // Schedule all audio notes on Web Audio's hardware clock through the stoppable songSession bus
     song.steps.forEach((step) => {
       const freq = PITCHES[step.note];
       if (!freq) return;
@@ -714,13 +820,13 @@
       const startSec = leadInSec + step.sec;
       maxEndSec = Math.max(maxEndSec, startSec + step.holdSec);
 
-      piano.playNote(freq, step.vel, startSec, true);
+      piano.playNote(freq, step.vel, startSec, songSession);
 
       // Sync visual key press & string shimmer
       const norm = VISIBLE_KEY_NORMALIZE[step.note];
       const uiTimer = setTimeout(() => {
         if (norm) {
-          animateVisibleKey(norm, Math.max(180, step.holdSec * 880));
+          animateVisibleKey(norm, Math.max(150, step.holdSec * 850));
           stringsViz.strike(STRING_INDEX[norm] || 0, step.vel);
         } else {
           stringsViz.strike(0, step.vel * 0.55);
@@ -731,7 +837,7 @@
 
     const endTimer = setTimeout(() => {
       activeSongKey = null;
-      piano.scheduledSongGains = [];
+      piano.activeSongSession = null;
       document.querySelectorAll('.song-btn').forEach((b) => b.classList.remove('is-playing'));
       if (fallboardStatus) {
         fallboardStatus.textContent = 'CONCERT GRAND';
@@ -744,9 +850,14 @@
      8. Event Listeners
      ------------------------------------------------------------------------ */
   allKeyBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', (e) => {
       if (activeSongKey) stopSong();
       strikeImmediate(btn.dataset.note, 0.80, 240);
+
+      // Release pointer focus so clicking keys never leaves a sticky focus ring
+      if (e.detail > 0) {
+        btn.blur();
+      }
 
       if (!freePlayLocked && btn.dataset.section) {
         diveIntoSection(btn.dataset.section, btn);
@@ -793,13 +904,13 @@
     heldKeys.delete(e.key.toLowerCase());
   });
 
-  // Note Dive bottom switcher pills
+  // Note Dive music-stand ledge switcher pills
   document.querySelectorAll('[data-open-section]').forEach((tab) => {
     tab.addEventListener('click', () => {
       const secId = tab.dataset.openSection;
       const tabNote = tab.dataset.tabNote;
       if (tabNote) strikeImmediate(tabNote, 0.74, 220);
-      diveIntoSection(secId, null);
+      diveIntoSection(secId, tab);
     });
   });
 
