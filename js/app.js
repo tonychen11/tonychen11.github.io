@@ -165,34 +165,51 @@
       }, 48);
     }
 
-    playNote(freq, velocity = 0.75, startOffsetSec = 0, songSession = null) {
+    playNote(freq, velocity = 0.75, startOffsetSec = 0, songSession = null, options = null) {
       if (this.muted) return;
       this.init();
       if (!this.ctx) return;
 
+      const isLegato = Boolean(options && options.legato);
       const t0 = this.ctx.currentTime + Math.max(0, startOffsetSec);
-      const decayTime = this.isSustaining ? 3.15 : 1.05;
       const outDry = songSession ? songSession.dryBus : this.dryGain;
       const outWet = songSession ? songSession.wetBus : this.convolver;
+
+      const holdDur = isLegato ? Math.max(0.18, options.holdSec || 0.38) : 0;
+      const decayTime = isLegato
+        ? holdDur + (this.isSustaining ? (holdDur >= 1.1 ? 1.55 : 0.72) : 0.34)
+        : (this.isSustaining ? 3.15 : 1.05);
 
       // Smooth dynamic low-pass filter for warm singing cantabile tone
       const voiceFilter = this.ctx.createBiquadFilter();
       voiceFilter.type = 'lowpass';
-      const peakCutoff = Math.min(3400, freq * 5.8 + 640);
-      const settleCutoff = Math.max(480, freq * 2.1);
+      const peakCutoff = isLegato
+        ? Math.min(2250, freq * 3.6 + 440)
+        : Math.min(3400, freq * 5.8 + 640);
+      const settleCutoff = isLegato
+        ? Math.max(440, freq * 1.95)
+        : Math.max(480, freq * 2.1);
 
       voiceFilter.frequency.setValueAtTime(peakCutoff, t0);
       voiceFilter.frequency.exponentialRampToValueAtTime(settleCutoff, t0 + decayTime * 0.72);
-      voiceFilter.Q.setValueAtTime(0.75, t0);
+      voiceFilter.Q.setValueAtTime(isLegato ? 0.65 : 0.75, t0);
 
-      // Legato envelope: gentle bloom so solo melodies sing seamlessly
       const voiceGain = this.ctx.createGain();
       const amp = Math.max(0.05, Math.min(1, velocity)) * 0.26;
       voiceGain.gain.setValueAtTime(0.0001, t0);
-      voiceGain.gain.linearRampToValueAtTime(amp, t0 + 0.007);
-      voiceGain.gain.exponentialRampToValueAtTime(amp * 0.68, t0 + 0.48);
-      voiceGain.gain.exponentialRampToValueAtTime(amp * 0.34, t0 + 1.35);
-      voiceGain.gain.exponentialRampToValueAtTime(0.0001, t0 + decayTime);
+
+      if (isLegato) {
+        // Rounded cantabile finger-legato bloom & overlapping release so solo eighth/sixteenth melodies never sound choppy
+        const sustainPoint = t0 + Math.max(0.06, holdDur * 0.88);
+        voiceGain.gain.linearRampToValueAtTime(amp, t0 + 0.022);
+        voiceGain.gain.exponentialRampToValueAtTime(amp * 0.80, sustainPoint);
+        voiceGain.gain.exponentialRampToValueAtTime(0.0001, t0 + decayTime);
+      } else {
+        voiceGain.gain.linearRampToValueAtTime(amp, t0 + 0.007);
+        voiceGain.gain.exponentialRampToValueAtTime(amp * 0.68, t0 + 0.48);
+        voiceGain.gain.exponentialRampToValueAtTime(amp * 0.34, t0 + 1.35);
+        voiceGain.gain.exponentialRampToValueAtTime(0.0001, t0 + decayTime);
+      }
 
       voiceFilter.connect(voiceGain);
       voiceGain.connect(outDry);
@@ -234,11 +251,11 @@
 
         const hFilter = this.ctx.createBiquadFilter();
         hFilter.type = 'bandpass';
-        hFilter.frequency.setValueAtTime(1150, t0);
+        hFilter.frequency.setValueAtTime(isLegato ? 880 : 1150, t0);
         hFilter.Q.setValueAtTime(1.3, t0);
 
         const hGain = this.ctx.createGain();
-        hGain.gain.setValueAtTime(amp * 0.11, t0);
+        hGain.gain.setValueAtTime(amp * (isLegato ? 0.018 : 0.11), t0);
         hGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.026);
 
         hammer.connect(hFilter);
@@ -361,7 +378,7 @@
     'C4':  261.63, 'C#4': 277.18, 'D4':  293.66, 'D#4': 311.13, 'Eb4': 311.13,
     'E4':  329.63, 'F4':  349.23, 'F#4': 369.99, 'G4':  392.00, 'G#4': 415.30,
     'Ab4': 415.30, 'A4':  440.00, 'A#4': 466.16, 'Bb4': 466.16, 'B4':  493.88,
-    'C5':  523.25
+    'C5':  523.25, 'C#5': 554.37
   };
 
   const VISIBLE_KEY_NORMALIZE = {
@@ -384,54 +401,54 @@
      4. Three Favorite Pieces: Pure Right-Hand Legato Melodies (Verified Notes)
      ------------------------------------------------------------------------ */
   function buildLaLaLand() {
-    // Mia & Sebastian's Theme (Justin Hurwitz, Key of A Major, 3/4 flowing waltz)
+    // Mia & Sebastian's Theme (Justin Hurwitz, Key of A Major, 3/4 flowing waltz, legato cantabile)
     // Exact 8-bar melody:
     // Bars 1-2: C# F# G# A G# F# | D (dotted half, full 3 beats)
     // Bars 3-4: D  F# G# A G# F# | C# (dotted half, full 3 beats)
     // Bars 5-6: C# F# G# A G# F# | D (dotted half, full 3 beats)
     // Bars 7-8: B  A  G# A G# F# | C# (ritardando & gentle fade-off)
-    const e = 0.385; // 1 eighth note in seconds (~78 BPM quarter note in 3/4)
+    const e = 0.285; // 1 eighth note in seconds (~105 BPM flowing solo waltz)
     const raw = [
       // Bar 1
-      { note: 'C#4', beat: 0,  vel: 0.68, hold: 0.36 },
-      { note: 'F#4', beat: 1,  vel: 0.74, hold: 0.36 },
-      { note: 'G#4', beat: 2,  vel: 0.77, hold: 0.36 },
-      { note: 'A4',  beat: 3,  vel: 0.82, hold: 0.36 },
-      { note: 'G#4', beat: 4,  vel: 0.75, hold: 0.36 },
-      { note: 'F#4', beat: 5,  vel: 0.71, hold: 0.36 },
+      { note: 'C#4', beat: 0,  vel: 0.66, hold: 0.31 },
+      { note: 'F#4', beat: 1,  vel: 0.72, hold: 0.31 },
+      { note: 'G#4', beat: 2,  vel: 0.75, hold: 0.31 },
+      { note: 'A4',  beat: 3,  vel: 0.80, hold: 0.31 },
+      { note: 'G#4', beat: 4,  vel: 0.73, hold: 0.31 },
+      { note: 'F#4', beat: 5,  vel: 0.69, hold: 0.31 },
       // Bar 2 (full 6-eighth-note measure on D4)
-      { note: 'D4',  beat: 6,  vel: 0.78, hold: 1.85 },
+      { note: 'D4',  beat: 6,  vel: 0.76, hold: 1.68 },
 
-      // Bar 3 (starts on D4!)
-      { note: 'D4',  beat: 12, vel: 0.68, hold: 0.36 },
-      { note: 'F#4', beat: 13, vel: 0.73, hold: 0.36 },
-      { note: 'G#4', beat: 14, vel: 0.76, hold: 0.36 },
-      { note: 'A4',  beat: 15, vel: 0.81, hold: 0.36 },
-      { note: 'G#4', beat: 16, vel: 0.74, hold: 0.36 },
-      { note: 'F#4', beat: 17, vel: 0.70, hold: 0.36 },
+      // Bar 3 (starts on D4)
+      { note: 'D4',  beat: 12, vel: 0.66, hold: 0.31 },
+      { note: 'F#4', beat: 13, vel: 0.71, hold: 0.31 },
+      { note: 'G#4', beat: 14, vel: 0.74, hold: 0.31 },
+      { note: 'A4',  beat: 15, vel: 0.79, hold: 0.31 },
+      { note: 'G#4', beat: 16, vel: 0.72, hold: 0.31 },
+      { note: 'F#4', beat: 17, vel: 0.68, hold: 0.31 },
       // Bar 4 (full 6-eighth-note measure on C#4)
-      { note: 'C#4', beat: 18, vel: 0.75, hold: 1.85 },
+      { note: 'C#4', beat: 18, vel: 0.74, hold: 1.68 },
 
       // Bar 5
-      { note: 'C#4', beat: 24, vel: 0.66, hold: 0.36 },
-      { note: 'F#4', beat: 25, vel: 0.72, hold: 0.36 },
-      { note: 'G#4', beat: 26, vel: 0.75, hold: 0.36 },
-      { note: 'A4',  beat: 27, vel: 0.80, hold: 0.36 },
-      { note: 'G#4', beat: 28, vel: 0.73, hold: 0.36 },
-      { note: 'F#4', beat: 29, vel: 0.69, hold: 0.36 },
+      { note: 'C#4', beat: 24, vel: 0.65, hold: 0.31 },
+      { note: 'F#4', beat: 25, vel: 0.70, hold: 0.31 },
+      { note: 'G#4', beat: 26, vel: 0.73, hold: 0.31 },
+      { note: 'A4',  beat: 27, vel: 0.78, hold: 0.31 },
+      { note: 'G#4', beat: 28, vel: 0.71, hold: 0.31 },
+      { note: 'F#4', beat: 29, vel: 0.67, hold: 0.31 },
       // Bar 6
-      { note: 'D4',  beat: 30, vel: 0.76, hold: 1.85 },
+      { note: 'D4',  beat: 30, vel: 0.75, hold: 1.68 },
 
       // Bar 7-8 (descending from B4 with expressive ritardando & fade-off)
-      { note: 'B4',  beat: 36.0,  vel: 0.78, hold: 0.38 },
-      { note: 'A4',  beat: 37.06, vel: 0.72, hold: 0.38 },
-      { note: 'G#4', beat: 38.18, vel: 0.68, hold: 0.40 },
-      { note: 'A4',  beat: 39.38, vel: 0.65, hold: 0.42 },
-      { note: 'G#4', beat: 40.68, vel: 0.56, hold: 0.46 },
-      { note: 'F#4', beat: 42.10, vel: 0.46, hold: 0.52 },
-      { note: 'C#4', beat: 43.75, vel: 0.35, hold: 1.60 }
+      { note: 'B4',  beat: 36.00, vel: 0.76, hold: 0.34 },
+      { note: 'A4',  beat: 37.08, vel: 0.71, hold: 0.35 },
+      { note: 'G#4', beat: 38.22, vel: 0.67, hold: 0.37 },
+      { note: 'A4',  beat: 39.44, vel: 0.64, hold: 0.40 },
+      { note: 'G#4', beat: 40.78, vel: 0.55, hold: 0.44 },
+      { note: 'F#4', beat: 42.26, vel: 0.45, hold: 0.52 },
+      { note: 'C#4', beat: 43.98, vel: 0.34, hold: 1.75 }
     ];
-    return raw.map((s) => ({ note: s.note, sec: s.beat * e, vel: s.vel, holdSec: s.hold }));
+    return raw.map((s) => ({ note: s.note, sec: s.beat * e, vel: s.vel, holdSec: s.hold, legato: true }));
   }
 
   function buildFlyMeToTheMoon() {
@@ -491,70 +508,77 @@
   }
 
   function buildTalkingToTheMoon() {
-    // Bruno Mars - Talking to the Moon (Chorus in C Minor: 100% contained in our single C4..C5 octave!)
-    // "Talking to the moon / Trying to get to you / In hopes you're on the other side talking to me too /
-    //  Or am I a fool who sits alone talking to the moon?"
-    const q = 0.73; // 1 quarter beat in seconds (~82 BPM soulful piano ballad)
+    // Bruno Mars - Talking to the Moon (Original Key: C# Minor / E Major, Moderately ~75 BPM, Hal Leonard score)
+    // Exact 4/4 chorus beat positions (Beat 0.00 = Pre-chorus final bar Beat 3 pickup; Beat 2.00 = Chorus Bar 1 Beat 1)
+    const q = 0.80; // 1 quarter beat in seconds (~75 BPM studio tempo)
     const raw = [
-      // Pickup: "Tal-king to the"
-      { note: 'C4',  beat: 0.00,  vel: 0.62, hold: 0.17 },
-      { note: 'D4',  beat: 0.25,  vel: 0.65, hold: 0.17 },
-      { note: 'Eb4', beat: 0.50,  vel: 0.68, hold: 0.17 },
-      { note: 'C4',  beat: 0.75,  vel: 0.64, hold: 0.17 },
-      // Bar 1-2: "moo - oo - oon"
-      { note: 'Bb4', beat: 1.00,  vel: 0.82, hold: 1.05 },
-      { note: 'Ab4', beat: 2.50,  vel: 0.74, hold: 0.68 },
-      { note: 'G4',  beat: 3.50,  vel: 0.76, hold: 2.10 },
+      // Pre-chorus Bar Beats 3-4 (4 eighth notes): "talk - ing to the"
+      { note: 'C#4', beat: 0.00,  vel: 0.64, hold: 0.38 },
+      { note: 'D#4', beat: 0.50,  vel: 0.67, hold: 0.38 },
+      { note: 'E4',  beat: 1.00,  vel: 0.70, hold: 0.38 },
+      { note: 'C#4', beat: 1.50,  vel: 0.66, hold: 0.38 },
 
-      // Pickup: "Try-na get to"
-      { note: 'C4',  beat: 8.00,  vel: 0.62, hold: 0.17 },
-      { note: 'D4',  beat: 8.25,  vel: 0.65, hold: 0.17 },
-      { note: 'Eb4', beat: 8.50,  vel: 0.68, hold: 0.17 },
-      { note: 'C4',  beat: 8.75,  vel: 0.64, hold: 0.17 },
-      // Bar 3-4: "you - oo - ou"
-      { note: 'Bb4', beat: 9.00,  vel: 0.81, hold: 1.05 },
-      { note: 'Ab4', beat: 10.50, vel: 0.73, hold: 0.68 },
-      { note: 'G4',  beat: 11.50, vel: 0.75, hold: 2.05 },
+      // Chorus Bar 1 (A -> B) & Bar 2 Beats 1-2 (C#m): "moo - oo - oon" (half, dotted-quarter, eighth+half)
+      { note: 'B4',  beat: 2.00,  vel: 0.82, hold: 1.56 },
+      { note: 'A4',  beat: 4.00,  vel: 0.76, hold: 1.16 },
+      { note: 'G#4', beat: 5.50,  vel: 0.77, hold: 1.92 },
 
-      // "In hopes you're on the o-ther side"
-      { note: 'G4',  beat: 16.00, vel: 0.68, hold: 0.34 },
-      { note: 'Ab4', beat: 16.50, vel: 0.72, hold: 0.34 },
-      { note: 'G4',  beat: 17.00, vel: 0.74, hold: 0.34 },
-      { note: 'Ab4', beat: 17.50, vel: 0.76, hold: 0.34 },
-      { note: 'G4',  beat: 18.00, vel: 0.73, hold: 0.34 },
-      { note: 'Ab4', beat: 18.50, vel: 0.76, hold: 0.34 },
-      { note: 'G4',  beat: 19.00, vel: 0.73, hold: 0.34 },
-      { note: 'F4',  beat: 19.50, vel: 0.77, hold: 1.25 },
+      // Chorus Bar 2 Beats 3-4 (16th, 16th, 8th, 8th, 8th): "try - ing to get to"
+      { note: 'C#4', beat: 8.00,  vel: 0.63, hold: 0.19 },
+      { note: 'D#4', beat: 8.25,  vel: 0.66, hold: 0.19 },
+      { note: 'E4',  beat: 8.50,  vel: 0.70, hold: 0.38 },
+      { note: 'E4',  beat: 9.00,  vel: 0.71, hold: 0.38 },
+      { note: 'C#4', beat: 9.50,  vel: 0.66, hold: 0.38 },
 
-      // "tal-king to me too" (peaks right on C5!)
-      { note: 'G4',  beat: 21.50, vel: 0.72, hold: 0.34 },
-      { note: 'Bb4', beat: 22.00, vel: 0.78, hold: 0.34 },
-      { note: 'Bb4', beat: 22.50, vel: 0.76, hold: 0.34 },
-      { note: 'C5',  beat: 23.00, vel: 0.84, hold: 0.36 },
-      { note: 'G4',  beat: 23.50, vel: 0.76, hold: 1.05 },
+      // Chorus Bar 3 (A -> B) & Bar 4 Beats 1-2 (C#m): "you - oo - ou"
+      { note: 'B4',  beat: 10.00, vel: 0.81, hold: 1.56 },
+      { note: 'A4',  beat: 12.00, vel: 0.75, hold: 1.16 },
+      { note: 'G#4', beat: 13.50, vel: 0.76, hold: 1.92 },
 
-      // "Or am I a fool"
-      { note: 'G4',  beat: 25.00, vel: 0.71, hold: 0.34 },
-      { note: 'Eb4', beat: 25.50, vel: 0.68, hold: 0.34 },
-      { note: 'F4',  beat: 26.00, vel: 0.72, hold: 0.34 },
-      { note: 'Eb4', beat: 26.50, vel: 0.66, hold: 0.34 },
-      { note: 'C4',  beat: 27.00, vel: 0.73, hold: 1.05 },
+      // Chorus Bar 4 Beats 3.5-4.5 (after eighth rest on Beat 3): "in ho - pes_"
+      { note: 'G#4', beat: 16.50, vel: 0.68, hold: 0.38 },
+      { note: 'G#4', beat: 17.00, vel: 0.71, hold: 0.38 },
+      { note: 'A4',  beat: 17.50, vel: 0.76, hold: 0.58 },
 
-      // "who sits a-lone"
-      { note: 'Eb4', beat: 28.50, vel: 0.66, hold: 0.34 },
-      { note: 'G4',  beat: 29.00, vel: 0.72, hold: 0.34 },
-      { note: 'Eb4', beat: 29.50, vel: 0.66, hold: 0.34 },
-      { note: 'F4',  beat: 30.00, vel: 0.70, hold: 1.05 },
+      // Chorus Bar 5 (A -> B): "_ you're o-on _ the oth - er si - ide" (followed by eighth rest at 21.50)
+      { note: 'G#4', beat: 18.25, vel: 0.70, hold: 0.19 },
+      { note: 'G#4', beat: 18.50, vel: 0.72, hold: 0.19 },
+      { note: 'A4',  beat: 18.75, vel: 0.77, hold: 0.38 },
+      { note: 'G#4', beat: 19.25, vel: 0.71, hold: 0.19 },
+      { note: 'G#4', beat: 19.50, vel: 0.72, hold: 0.19 },
+      { note: 'A4',  beat: 19.75, vel: 0.76, hold: 0.19 },
+      { note: 'G#4', beat: 20.00, vel: 0.74, hold: 0.38 },
+      { note: 'F#4', beat: 20.50, vel: 0.75, hold: 0.80 },
 
-      // "tal-king to the moon" (gentle ritardando & warm fade-off)
-      { note: 'G4',  beat: 31.55, vel: 0.63, hold: 0.38 },
-      { note: 'F4',  beat: 32.10, vel: 0.57, hold: 0.38 },
-      { note: 'Eb4', beat: 32.68, vel: 0.51, hold: 0.40 },
-      { note: 'D4',  beat: 33.30, vel: 0.45, hold: 0.42 },
-      { note: 'Eb4', beat: 33.98, vel: 0.39, hold: 0.48 },
-      { note: 'C4',  beat: 34.78, vel: 0.32, hold: 1.65 }
+      // Chorus Bar 6 (E -> B/D# -> C#m -> B): "talk - ing to _ me too - oo, Or am I a"
+      { note: 'G#4', beat: 22.00, vel: 0.70, hold: 0.19 },
+      { note: 'G#4', beat: 22.25, vel: 0.72, hold: 0.19 },
+      { note: 'B4',  beat: 22.50, vel: 0.79, hold: 0.78 },
+      { note: 'B4',  beat: 23.50, vel: 0.76, hold: 0.19 },
+      { note: 'C#5', beat: 23.75, vel: 0.84, hold: 0.38 },
+      { note: 'G#4', beat: 24.25, vel: 0.75, hold: 0.38 },
+      { note: 'G#4', beat: 24.75, vel: 0.69, hold: 0.19 },
+      { note: 'F#4', beat: 25.00, vel: 0.73, hold: 0.38 },
+      { note: 'F#4', beat: 25.50, vel: 0.69, hold: 0.19 },
+      { note: 'E4',  beat: 25.75, vel: 0.68, hold: 0.19 },
+
+      // Chorus Bar 7 (A): "foo - ool _ who sits a - lone_"
+      { note: 'E4',  beat: 26.00, vel: 0.74, hold: 0.38 },
+      { note: 'C#4', beat: 26.50, vel: 0.73, hold: 1.56 },
+      { note: 'E4',  beat: 28.75, vel: 0.67, hold: 0.19 },
+      { note: 'G#4', beat: 29.00, vel: 0.73, hold: 0.38 },
+      { note: 'E4',  beat: 29.50, vel: 0.68, hold: 0.19 },
+      { note: 'F#4', beat: 29.75, vel: 0.72, hold: 1.56 },
+
+      // Chorus Bars 8-9 (B -> C#m, with expressive ritardando & fade-off): "talk - ing to _ the moo - oon?"
+      { note: 'G#4', beat: 31.75, vel: 0.66, hold: 0.21 },
+      { note: 'F#4', beat: 32.02, vel: 0.61, hold: 0.40 },
+      { note: 'E4',  beat: 32.56, vel: 0.56, hold: 0.62 },
+      { note: 'D#4', beat: 33.36, vel: 0.49, hold: 0.24 },
+      { note: 'E4',  beat: 33.68, vel: 0.45, hold: 0.64 },
+      { note: 'C#4', beat: 34.48, vel: 0.35, hold: 1.85 }
     ];
-    return raw.map((s) => ({ note: s.note, sec: s.beat * q, vel: s.vel, holdSec: s.hold }));
+    return raw.map((s) => ({ note: s.note, sec: s.beat * q, vel: s.vel, holdSec: s.hold, legato: true }));
   }
 
   const SONGS = {
@@ -573,17 +597,17 @@
   };
 
   /* ------------------------------------------------------------------------
-     5. Section & Upper Grand-Staff Metadata (True Upper Treble Staff Y Positions)
-        Upper Treble lines: E=114, G=102, B=90, D=78, F=66
-        Spaces: D=120, F=108, A=96; Middle C=126 (with ledger line)
+     5. Section & Upper Grand-Staff Metadata (System 1 Treble Staff Y Positions)
+        System 1 Treble lines: E=94, G=83, B=72, D=61, F=50 (half-step = 5.5)
+        Spaces: D=99.5, F=88.5, A=77.5; Middle C=105 (with ledger line)
      ------------------------------------------------------------------------ */
   const SECTION_META = {
-    overture: { note: 'C', staffY: 126, ledger: true,  timeTop: '4',  timeBot: '4', tempo: 'Preludio · Moderato',       title: 'Overture' },
-    stage:    { note: 'D', staffY: 120, ledger: false, timeTop: '3',  timeBot: '4', tempo: 'Valzer · Espressivo',       title: 'Stage' },
-    systems:  { note: 'E', staffY: 114, ledger: false, timeTop: '4',  timeBot: '4', tempo: 'Risoluto · Tempo giusto',   title: 'Systems' },
-    builds:   { note: 'F', staffY: 108, ledger: false, timeTop: '6',  timeBot: '8', tempo: 'Allegretto scherzando',     title: 'Builds' },
-    roots:    { note: 'G', staffY: 102, ledger: false, timeTop: '2',  timeBot: '4', tempo: 'Semplice',                  title: 'Roots' },
-    encore:   { note: 'A', staffY: 96,  ledger: false, timeTop: '12', timeBot: '8', tempo: 'Andante cantabile',         title: 'Encore' }
+    overture:   { note: 'C', staffY: 105,  ledger: true,  timeTop: '4',  timeBot: '4', tempo: 'Preludio · Moderato',     title: 'Overture' },
+    stage:      { note: 'D', staffY: 99.5, ledger: false, timeTop: '3',  timeBot: '4', tempo: 'Valzer · Espressivo',     title: 'Stage' },
+    repertoire: { note: 'E', staffY: 94,   ledger: false, timeTop: '4',  timeBot: '4', tempo: 'Risoluto · Tempo giusto', title: 'Repertoire' },
+    etudes:     { note: 'F', staffY: 88.5, ledger: false, timeTop: '6',  timeBot: '8', tempo: 'Allegretto scherzando',   title: 'Etudes' },
+    roots:      { note: 'G', staffY: 83,   ledger: false, timeTop: '2',  timeBot: '4', tempo: 'Semplice',                title: 'Roots' },
+    encore:     { note: 'A', staffY: 77.5, ledger: false, timeTop: '12', timeBot: '8', tempo: 'Andante cantabile',       title: 'Encore' }
   };
 
   /* ------------------------------------------------------------------------
@@ -689,7 +713,7 @@
 
   function updateSheetMusicBackdrop(sec) {
     if (staffNoteGroup) {
-      staffNoteGroup.setAttribute('transform', `translate(184, ${sec.staffY})`);
+      staffNoteGroup.setAttribute('transform', `translate(172, ${sec.staffY})`);
     }
     if (staffLedger) {
       staffLedger.style.display = sec.ledger ? 'block' : 'none';
@@ -820,7 +844,8 @@
       const startSec = leadInSec + step.sec;
       maxEndSec = Math.max(maxEndSec, startSec + step.holdSec);
 
-      piano.playNote(freq, step.vel, startSec, songSession);
+      const noteOpts = step.legato ? { legato: true, holdSec: step.holdSec } : null;
+      piano.playNote(freq, step.vel, startSec, songSession, noteOpts);
 
       // Sync visual key press & string shimmer
       const norm = VISIBLE_KEY_NORMALIZE[step.note];
@@ -829,7 +854,7 @@
           animateVisibleKey(norm, Math.max(150, step.holdSec * 850));
           stringsViz.strike(STRING_INDEX[norm] || 0, step.vel);
         } else {
-          stringsViz.strike(0, step.vel * 0.55);
+          stringsViz.strike(12, step.vel * 0.72);
         }
       }, startSec * 1000);
       songUiTimers.push(uiTimer);

@@ -38,50 +38,51 @@
     <span class="burst-grace burst-grace-right">&#9835;</span>
   </div>
 
-  <!-- Living Engraved Two-System Sheet-Music Backdrop (Clearly Framing the Music Stand) -->
+  <!-- Living Engraved Multi-System Sheet-Music Page Backdrop (Responsive Across Square & Widescreen Viewports) -->
   <div class="sheet-music-backdrop" id="sheet-music-backdrop" aria-hidden="true">
-    <svg class="sheet-svg" viewBox="0 0 1360 660" preserveAspectRatio="xMidYMid meet">
-      <!-- ================= UPPER GRAND STAFF SYSTEM (Visible Above & Beside Music Stand) ================= -->
+    <!-- SYSTEM 1: Pinned Near Top of Stage (Unobstructed Above Music Stand) -->
+    <svg class="sheet-system sheet-system-top" viewBox="0 0 1240 198" preserveAspectRatio="xMidYMin meet">
+      <!-- Tempo / Expression Marking -->
+      <text x="50" y="28" class="staff-tempo-mark" id="staff-tempo-mark">Preludio · Moderato</text>
+
+      <!-- Piano Accolade Brace & Left Bar -->
       <path
-        d="M 46 66 C 28 78, 34 126, 18 143 C 34 160, 28 208, 46 220 C 34 206, 40 160, 26 143 C 40 126, 34 80, 46 66 Z"
+        d="M 42 50 C 25 60, 31 102, 16 117 C 31 132, 25 174, 42 184 C 31 171, 36 132, 23 117 C 36 102, 31 63, 42 50 Z"
         class="staff-glyph"
       />
-      <line x1="52" y1="66" x2="52" y2="220" class="staff-barline" />
+      <line x1="48" y1="50" x2="48" y2="184" class="staff-barline" />
 
-      <!-- Tempo / Expression Marking -->
-      <text x="54" y="42" class="staff-tempo-mark" id="staff-tempo-mark">Preludio · Moderato</text>
-
-      <!-- Upper Treble Staff (y = 66, 78, 90, 102, 114) -->
+      <!-- Treble Staff (y = 50, 61, 72, 83, 94) -->
       <g>
-        <line x1="52" y1="66" x2="1322" y2="66" class="staff-line" />
-        <line x1="52" y1="78" x2="1322" y2="78" class="staff-line" />
-        <line x1="52" y1="90" x2="1322" y2="90" class="staff-line" />
-        <line x1="52" y1="102" x2="1322" y2="102" class="staff-line" />
-        <line x1="52" y1="114" x2="1322" y2="114" class="staff-line" />
+        <line x1="48" y1="50" x2="1216" y2="50" class="staff-line" />
+        <line x1="48" y1="61" x2="1216" y2="61" class="staff-line" />
+        <line x1="48" y1="72" x2="1216" y2="72" class="staff-line" />
+        <line x1="48" y1="83" x2="1216" y2="83" class="staff-line" />
+        <line x1="48" y1="94" x2="1216" y2="94" class="staff-line" />
       </g>
 
-      <!-- Upper Bass Staff (y = 172, 184, 196, 208, 220) -->
+      <!-- Bass Staff (y = 140, 151, 162, 173, 184) -->
       <g>
-        <line x1="52" y1="172" x2="1322" y2="172" class="staff-line" />
-        <line x1="52" y1="184" x2="1322" y2="184" class="staff-line" />
-        <line x1="52" y1="196" x2="1322" y2="196" class="staff-line" />
-        <line x1="52" y1="208" x2="1322" y2="208" class="staff-line" />
-        <line x1="52" y1="220" x2="1322" y2="220" class="staff-line" />
+        <line x1="48" y1="140" x2="1216" y2="140" class="staff-line" />
+        <line x1="48" y1="151" x2="1216" y2="151" class="staff-line" />
+        <line x1="48" y1="162" x2="1216" y2="162" class="staff-line" />
+        <line x1="48" y1="173" x2="1216" y2="173" class="staff-line" />
+        <line x1="48" y1="184" x2="1216" y2="184" class="staff-line" />
       </g>
 
-      <!-- Upper Measure Barlines -->
-      <line x1="450" y1="66" x2="450" y2="220" class="staff-barline" />
-      <line x1="900" y1="66" x2="900" y2="220" class="staff-barline" />
-      <line x1="1322" y1="66" x2="1322" y2="220" class="staff-barline" />
+      <!-- Measure Barlines -->
+      <line x1="425" y1="50" x2="425" y2="184" class="staff-barline" />
+      <line x1="825" y1="50" x2="825" y2="184" class="staff-barline" />
+      <line x1="1216" y1="50" x2="1216" y2="184" class="staff-barline" />
 
-      <!-- Upper Treble & Bass Clefs -->
-      <g transform="translate(60, 44) scale(0.92)">
+      <!-- Engraved Treble & Bass Clefs -->
+      <g transform="translate(55, 30) scale(0.84)">
         <path
           d="M 24 96 C 24 104, 14 106, 12 99 C 10 93, 18 89, 21 94 C 17 95, 16 100, 20 100 C 22 100, 22 96, 22 91 L 22 14 C 22 4, 32 2, 35 12 C 38 22, 26 35, 14 48 C 4 59, 4 76, 19 81 C 33 85, 42 74, 40 62 C 38 50, 25 46, 18 55 C 13 61, 16 70, 24 72 C 20 73, 12 67, 14 57 C 17 44, 36 42, 43 56 C 48 68, 40 86, 22 85 L 24 96 Z"
           class="staff-glyph"
         />
       </g>
-      <g transform="translate(62, 169) scale(0.9)">
+      <g transform="translate(57, 137) scale(0.82)">
         <path
           d="M 12 18 C 12 10, 20 5, 29 7 C 39 9, 43 20, 38 31 C 33 43, 20 52, 9 57 C 18 50, 29 41, 33 29 C 36 19, 32 11, 25 11 C 19 11, 17 15, 20 17 C 23 19, 22 24, 17 24 C 13 24, 12 21, 12 18 Z"
           class="staff-glyph"
@@ -90,108 +91,154 @@
         <circle cx="47" cy="24" r="2.6" class="staff-glyph" />
       </g>
 
-      <!-- Dynamic Time Signature on Upper System -->
+      <!-- Dynamic Time Signature -->
       <g id="time-signature-group">
-        <text x="132" y="89" class="staff-time-sig" id="staff-time-top-treble">4</text>
-        <text x="132" y="113" class="staff-time-sig" id="staff-time-bot-treble">4</text>
-        <text x="132" y="195" class="staff-time-sig" id="staff-time-top-bass">4</text>
-        <text x="132" y="219" class="staff-time-sig" id="staff-time-bot-bass">4</text>
+        <text x="122" y="71" class="staff-time-sig" id="staff-time-top-treble">4</text>
+        <text x="122" y="93" class="staff-time-sig" id="staff-time-bot-treble">4</text>
+        <text x="122" y="161" class="staff-time-sig" id="staff-time-top-bass">4</text>
+        <text x="122" y="183" class="staff-time-sig" id="staff-time-bot-bass">4</text>
       </g>
 
-      <!-- Upper Engraved Melodic Passage & Beamed Notes (Clearly Visible Above Stand) -->
-      <path d="M 184 82 C 330 42, 570 46, 740 84" class="staff-slur" />
-      <path d="M 935 76 C 1060 44, 1210 50, 1285 88" class="staff-slur" />
+      <!-- Phrase Slurs & Engraved Notes Across All 3 Upper Measures -->
+      <path d="M 174 68 C 310 30, 520 32, 710 68" class="staff-slur" />
+      <path d="M 865 62 C 980 34, 1115 38, 1182 72" class="staff-slur" />
 
       <g class="staff-passage">
-        <!-- Measure 1 supporting notes -->
-        <ellipse cx="268" cy="102" rx="6.8" ry="4.9" transform="rotate(-18 268 102)" class="staff-ghost-note" />
-        <line x1="274" y1="100" x2="274" y2="66" class="staff-ghost-stem" />
-        <ellipse cx="342" cy="90" rx="6.8" ry="4.9" transform="rotate(-18 342 90)" class="staff-ghost-note" />
-        <line x1="348" y1="88" x2="348" y2="56" class="staff-ghost-stem" />
-        <ellipse cx="402" cy="96" rx="6.8" ry="4.9" transform="rotate(-18 402 96)" class="staff-ghost-note" />
-        <line x1="408" y1="94" x2="408" y2="61" class="staff-ghost-stem" />
-        <line x1="348" y1="56" x2="408" y2="61" class="staff-beam" />
+        <ellipse cx="248" cy="83" rx="6.3" ry="4.5" transform="rotate(-18 248 83)" class="staff-ghost-note" />
+        <line x1="253.5" y1="81" x2="253.5" y2="51" class="staff-ghost-stem" />
+        <ellipse cx="316" cy="72" rx="6.3" ry="4.5" transform="rotate(-18 316 72)" class="staff-ghost-note" />
+        <line x1="321.5" y1="70" x2="321.5" y2="41" class="staff-ghost-stem" />
+        <ellipse cx="374" cy="77.5" rx="6.3" ry="4.5" transform="rotate(-18 374 77.5)" class="staff-ghost-note" />
+        <line x1="379.5" y1="75.5" x2="379.5" y2="46" class="staff-ghost-stem" />
+        <line x1="321.5" y1="41" x2="379.5" y2="46" class="staff-beam" />
 
-        <!-- Measure 2 notes across upper top -->
-        <ellipse cx="520" cy="84" rx="6.8" ry="4.9" transform="rotate(-18 520 84)" class="staff-ghost-note" />
-        <line x1="526" y1="82" x2="526" y2="50" class="staff-ghost-stem" />
-        <ellipse cx="635" cy="78" rx="7.0" ry="5.0" transform="rotate(-18 635 78)" class="staff-ghost-note-open" />
-        <line x1="641" y1="76" x2="641" y2="44" class="staff-ghost-stem" />
-        <ellipse cx="775" cy="90" rx="6.8" ry="4.9" transform="rotate(-18 775 90)" class="staff-ghost-note" />
-        <line x1="781" y1="88" x2="781" y2="55" class="staff-ghost-stem" />
+        <ellipse cx="495" cy="66.5" rx="6.3" ry="4.5" transform="rotate(-18 495 66.5)" class="staff-ghost-note" />
+        <line x1="500.5" y1="64.5" x2="500.5" y2="35" class="staff-ghost-stem" />
+        <ellipse cx="605" cy="61" rx="6.6" ry="4.7" transform="rotate(-18 605 61)" class="staff-ghost-note-open" />
+        <line x1="610.5" y1="59" x2="610.5" y2="30" class="staff-ghost-stem" />
+        <ellipse cx="735" cy="72" rx="6.3" ry="4.5" transform="rotate(-18 735 72)" class="staff-ghost-note" />
+        <line x1="740.5" y1="70" x2="740.5" y2="40" class="staff-ghost-stem" />
 
-        <!-- Measure 3 beamed eighths on upper right -->
-        <ellipse cx="965" cy="84" rx="6.8" ry="4.9" transform="rotate(-18 965 84)" class="staff-ghost-note" />
-        <line x1="971" y1="82" x2="971" y2="50" class="staff-ghost-stem" />
-        <ellipse cx="1040" cy="78" rx="6.8" ry="4.9" transform="rotate(-18 1040 78)" class="staff-ghost-note" />
-        <line x1="1046" y1="76" x2="1046" y2="46" class="staff-ghost-stem" />
-        <line x1="971" y1="50" x2="1046" y2="46" class="staff-beam" />
+        <ellipse cx="890" cy="66.5" rx="6.3" ry="4.5" transform="rotate(-18 890 66.5)" class="staff-ghost-note" />
+        <line x1="895.5" y1="64.5" x2="895.5" y2="36" class="staff-ghost-stem" />
+        <ellipse cx="962" cy="61" rx="6.3" ry="4.5" transform="rotate(-18 962 61)" class="staff-ghost-note" />
+        <line x1="967.5" y1="59" x2="967.5" y2="32" class="staff-ghost-stem" />
+        <line x1="895.5" y1="36" x2="967.5" y2="32" class="staff-beam" />
 
-        <ellipse cx="1145" cy="90" rx="6.8" ry="4.9" transform="rotate(-18 1145 90)" class="staff-ghost-note" />
-        <line x1="1151" y1="88" x2="1151" y2="55" class="staff-ghost-stem" />
-        <ellipse cx="1245" cy="96" rx="7.0" ry="5.0" transform="rotate(-18 1245 96)" class="staff-ghost-note-open" />
-        <line x1="1251" y1="94" x2="1251" y2="60" class="staff-ghost-stem" />
+        <ellipse cx="1055" cy="72" rx="6.3" ry="4.5" transform="rotate(-18 1055 72)" class="staff-ghost-note" />
+        <line x1="1060.5" y1="70" x2="1060.5" y2="40" class="staff-ghost-stem" />
+        <ellipse cx="1148" cy="77.5" rx="6.6" ry="4.7" transform="rotate(-18 1148 77.5)" class="staff-ghost-note-open" />
+        <line x1="1153.5" y1="75.5" x2="1153.5" y2="45" class="staff-ghost-stem" />
 
-        <!-- Upper bass arpeggio figures left & right -->
-        <ellipse cx="184" cy="208" rx="6.6" ry="4.8" transform="rotate(-18 184 208)" class="staff-ghost-note" />
-        <line x1="190" y1="206" x2="190" y2="174" class="staff-ghost-stem" />
-        <ellipse cx="250" cy="196" rx="6.6" ry="4.8" transform="rotate(-18 250 196)" class="staff-ghost-note" />
-        <line x1="256" y1="194" x2="256" y2="164" class="staff-ghost-stem" />
-        <line x1="190" y1="174" x2="256" y2="164" class="staff-beam" />
+        <!-- Bass arpeggio accompaniment -->
+        <ellipse cx="172" cy="173" rx="6.2" ry="4.4" transform="rotate(-18 172 173)" class="staff-ghost-note" />
+        <line x1="177.5" y1="171" x2="177.5" y2="142" class="staff-ghost-stem" />
+        <ellipse cx="235" cy="162" rx="6.2" ry="4.4" transform="rotate(-18 235 162)" class="staff-ghost-note" />
+        <line x1="240.5" y1="160" x2="240.5" y2="133" class="staff-ghost-stem" />
+        <line x1="177.5" y1="142" x2="240.5" y2="133" class="staff-beam" />
 
-        <ellipse cx="1145" cy="202" rx="6.6" ry="4.8" transform="rotate(-18 1145 202)" class="staff-ghost-note" />
-        <line x1="1151" y1="200" x2="1151" y2="168" class="staff-ghost-stem" />
-        <ellipse cx="1245" cy="190" rx="7.0" ry="5.0" transform="rotate(-18 1245 190)" class="staff-ghost-note-open" />
-        <line x1="1251" y1="188" x2="1251" y2="156" class="staff-ghost-stem" />
+        <ellipse cx="520" cy="167.5" rx="6.5" ry="4.6" transform="rotate(-18 520 167.5)" class="staff-ghost-note-open" />
+        <line x1="525.5" y1="165.5" x2="525.5" y2="136" class="staff-ghost-stem" />
+        <ellipse cx="920" cy="162" rx="6.2" ry="4.4" transform="rotate(-18 920 162)" class="staff-ghost-note" />
+        <line x1="925.5" y1="160" x2="925.5" y2="132" class="staff-ghost-stem" />
+        <ellipse cx="1148" cy="156.5" rx="6.5" ry="4.6" transform="rotate(-18 1148 156.5)" class="staff-ghost-note-open" />
+        <line x1="1153.5" y1="154.5" x2="1153.5" y2="126" class="staff-ghost-stem" />
       </g>
 
-      <!-- Active Illuminated Struck Note on Upper Treble Staff (x = 184, Unobstructed Left Margin) -->
-      <g id="active-staff-note" class="active-staff-note-group" transform="translate(184, 126)">
-        <circle cx="0" cy="0" r="22" class="active-staff-halo" />
-        <line x1="-14" y1="0" x2="14" y2="0" class="active-staff-ledger" id="active-staff-ledger" />
-        <ellipse cx="0" cy="0" rx="8.2" ry="5.9" transform="rotate(-18)" class="active-staff-head" />
-        <line x1="7.2" y1="-2" x2="7.2" y2="-40" class="active-staff-stem" />
+      <!-- Active Illuminated Struck Note on Upper Treble Staff (x = 172) -->
+      <g id="active-staff-note" class="active-staff-note-group" transform="translate(172, 105)">
+        <circle cx="0" cy="0" r="20" class="active-staff-halo" />
+        <line x1="-13" y1="0" x2="13" y2="0" class="active-staff-ledger" id="active-staff-ledger" />
+        <ellipse cx="0" cy="0" rx="7.6" ry="5.4" transform="rotate(-18)" class="active-staff-head" />
+        <line x1="6.7" y1="-2" x2="6.7" y2="-36" class="active-staff-stem" />
       </g>
+    </svg>
 
-      <!-- ================= LOWER GRAND STAFF SYSTEM (Visible Below & Beside Music Stand) ================= -->
+    <!-- SYSTEM 2: Middle Grand Staff (Frames Left & Right Sides of Music Stand on Wide Screens) -->
+    <svg class="sheet-system sheet-system-mid" viewBox="0 0 1240 164" preserveAspectRatio="xMidYMid meet">
       <path
-        d="M 46 438 C 28 450, 34 498, 18 515 C 34 532, 28 580, 46 592 C 34 578, 40 532, 26 515 C 40 498, 34 452, 46 438 Z"
+        d="M 42 20 C 25 30, 31 72, 16 87 C 31 102, 25 144, 42 154 C 31 141, 36 102, 23 87 C 36 72, 31 33, 42 20 Z"
         class="staff-glyph"
       />
-      <line x1="52" y1="438" x2="52" y2="592" class="staff-barline" />
-
-      <!-- Lower Treble Staff (y = 438, 450, 462, 474, 486) -->
+      <line x1="48" y1="20" x2="48" y2="154" class="staff-barline" />
       <g>
-        <line x1="52" y1="438" x2="1322" y2="438" class="staff-line" />
-        <line x1="52" y1="450" x2="1322" y2="450" class="staff-line" />
-        <line x1="52" y1="462" x2="1322" y2="462" class="staff-line" />
-        <line x1="52" y1="474" x2="1322" y2="474" class="staff-line" />
-        <line x1="52" y1="486" x2="1322" y2="486" class="staff-line" />
+        <line x1="48" y1="20" x2="1216" y2="20" class="staff-line" />
+        <line x1="48" y1="31" x2="1216" y2="31" class="staff-line" />
+        <line x1="48" y1="42" x2="1216" y2="42" class="staff-line" />
+        <line x1="48" y1="53" x2="1216" y2="53" class="staff-line" />
+        <line x1="48" y1="64" x2="1216" y2="64" class="staff-line" />
+      </g>
+      <g>
+        <line x1="48" y1="110" x2="1216" y2="110" class="staff-line" />
+        <line x1="48" y1="121" x2="1216" y2="121" class="staff-line" />
+        <line x1="48" y1="132" x2="1216" y2="132" class="staff-line" />
+        <line x1="48" y1="143" x2="1216" y2="143" class="staff-line" />
+        <line x1="48" y1="154" x2="1216" y2="154" class="staff-line" />
+      </g>
+      <line x1="1216" y1="20" x2="1216" y2="154" class="staff-barline" />
+      <g transform="translate(55, 0) scale(0.84)">
+        <path
+          d="M 24 96 C 24 104, 14 106, 12 99 C 10 93, 18 89, 21 94 C 17 95, 16 100, 20 100 C 22 100, 22 96, 22 91 L 22 14 C 22 4, 32 2, 35 12 C 38 22, 26 35, 14 48 C 4 59, 4 76, 19 81 C 33 85, 42 74, 40 62 C 38 50, 25 46, 18 55 C 13 61, 16 70, 24 72 C 20 73, 12 67, 14 57 C 17 44, 36 42, 43 56 C 48 68, 40 86, 22 85 L 24 96 Z"
+          class="staff-glyph"
+        />
+      </g>
+      <g transform="translate(57, 107) scale(0.82)">
+        <path
+          d="M 12 18 C 12 10, 20 5, 29 7 C 39 9, 43 20, 38 31 C 33 43, 20 52, 9 57 C 18 50, 29 41, 33 29 C 36 19, 32 11, 25 11 C 19 11, 17 15, 20 17 C 23 19, 22 24, 17 24 C 13 24, 12 21, 12 18 Z"
+          class="staff-glyph"
+        />
+        <circle cx="47" cy="12" r="2.6" class="staff-glyph" />
+        <circle cx="47" cy="24" r="2.6" class="staff-glyph" />
+      </g>
+      <ellipse cx="148" cy="47.5" rx="6.3" ry="4.5" transform="rotate(-18 148 47.5)" class="staff-ghost-note" />
+      <line x1="153.5" y1="45.5" x2="153.5" y2="16" class="staff-ghost-stem" />
+      <ellipse cx="1115" cy="42" rx="6.3" ry="4.5" transform="rotate(-18 1115 42)" class="staff-ghost-note" />
+      <line x1="1120.5" y1="40" x2="1120.5" y2="11" class="staff-ghost-stem" />
+      <ellipse cx="1168" cy="47.5" rx="6.3" ry="4.5" transform="rotate(-18 1168 47.5)" class="staff-ghost-note" />
+      <line x1="1173.5" y1="45.5" x2="1173.5" y2="16" class="staff-ghost-stem" />
+      <line x1="1120.5" y1="11" x2="1173.5" y2="16" class="staff-beam" />
+    </svg>
+
+    <!-- SYSTEM 3: Pinned Near Bottom of Stage (Unobstructed Below Music Stand Ledge) -->
+    <svg class="sheet-system sheet-system-bottom" viewBox="0 0 1240 176" preserveAspectRatio="xMidYMax meet">
+      <path
+        d="M 42 22 C 25 32, 31 74, 16 89 C 31 104, 25 146, 42 156 C 31 143, 36 104, 23 89 C 36 74, 31 35, 42 22 Z"
+        class="staff-glyph"
+      />
+      <line x1="48" y1="22" x2="48" y2="156" class="staff-barline" />
+
+      <!-- Lower Treble Staff (y = 22, 33, 44, 55, 66) -->
+      <g>
+        <line x1="48" y1="22" x2="1216" y2="22" class="staff-line" />
+        <line x1="48" y1="33" x2="1216" y2="33" class="staff-line" />
+        <line x1="48" y1="44" x2="1216" y2="44" class="staff-line" />
+        <line x1="48" y1="55" x2="1216" y2="55" class="staff-line" />
+        <line x1="48" y1="66" x2="1216" y2="66" class="staff-line" />
       </g>
 
-      <!-- Lower Bass Staff (y = 544, 556, 568, 580, 592) -->
+      <!-- Lower Bass Staff (y = 112, 123, 134, 145, 156) -->
       <g>
-        <line x1="52" y1="544" x2="1322" y2="544" class="staff-line" />
-        <line x1="52" y1="556" x2="1322" y2="556" class="staff-line" />
-        <line x1="52" y1="568" x2="1322" y2="568" class="staff-line" />
-        <line x1="52" y1="580" x2="1322" y2="580" class="staff-line" />
-        <line x1="52" y1="592" x2="1322" y2="592" class="staff-line" />
+        <line x1="48" y1="112" x2="1216" y2="112" class="staff-line" />
+        <line x1="48" y1="123" x2="1216" y2="123" class="staff-line" />
+        <line x1="48" y1="134" x2="1216" y2="134" class="staff-line" />
+        <line x1="48" y1="145" x2="1216" y2="145" class="staff-line" />
+        <line x1="48" y1="156" x2="1216" y2="156" class="staff-line" />
       </g>
 
       <!-- Lower Measure Barlines & Final Double Bar -->
-      <line x1="450" y1="438" x2="450" y2="592" class="staff-barline" />
-      <line x1="900" y1="438" x2="900" y2="592" class="staff-barline" />
-      <line x1="1314" y1="438" x2="1314" y2="592" class="staff-barline" />
-      <line x1="1322" y1="438" x2="1322" y2="592" class="staff-double-bar" />
+      <line x1="425" y1="22" x2="425" y2="156" class="staff-barline" />
+      <line x1="825" y1="22" x2="825" y2="156" class="staff-barline" />
+      <line x1="1209" y1="22" x2="1209" y2="156" class="staff-barline" />
+      <line x1="1216" y1="22" x2="1216" y2="156" class="staff-double-bar" />
 
       <!-- Lower Treble & Bass Clefs -->
-      <g transform="translate(60, 416) scale(0.92)">
+      <g transform="translate(55, 2) scale(0.84)">
         <path
           d="M 24 96 C 24 104, 14 106, 12 99 C 10 93, 18 89, 21 94 C 17 95, 16 100, 20 100 C 22 100, 22 96, 22 91 L 22 14 C 22 4, 32 2, 35 12 C 38 22, 26 35, 14 48 C 4 59, 4 76, 19 81 C 33 85, 42 74, 40 62 C 38 50, 25 46, 18 55 C 13 61, 16 70, 24 72 C 20 73, 12 67, 14 57 C 17 44, 36 42, 43 56 C 48 68, 40 86, 22 85 L 24 96 Z"
           class="staff-glyph"
         />
       </g>
-      <g transform="translate(62, 541) scale(0.9)">
+      <g transform="translate(57, 109) scale(0.82)">
         <path
           d="M 12 18 C 12 10, 20 5, 29 7 C 39 9, 43 20, 38 31 C 33 43, 20 52, 9 57 C 18 50, 29 41, 33 29 C 36 19, 32 11, 25 11 C 19 11, 17 15, 20 17 C 23 19, 22 24, 17 24 C 13 24, 12 21, 12 18 Z"
           class="staff-glyph"
@@ -200,37 +247,35 @@
         <circle cx="47" cy="24" r="2.6" class="staff-glyph" />
       </g>
 
-      <!-- Lower System Slurs & Closing Cadence Notes -->
-      <path d="M 165 468 C 360 426, 780 428, 1245 468" class="staff-slur" />
-      <path d="M 165 578 C 440 622, 920 620, 1245 568" class="staff-slur" />
+      <path d="M 156 48 C 335 12, 740 14, 1145 48" class="staff-slur" />
+      <path d="M 156 144 C 410 174, 860 172, 1145 134" class="staff-slur" />
 
       <g class="staff-passage">
-        <ellipse cx="172" cy="468" rx="6.8" ry="4.9" transform="rotate(-18 172 468)" class="staff-ghost-note" />
-        <line x1="178" y1="466" x2="178" y2="432" class="staff-ghost-stem" />
-        <ellipse cx="268" cy="456" rx="6.8" ry="4.9" transform="rotate(-18 268 456)" class="staff-ghost-note" />
-        <line x1="274" y1="454" x2="274" y2="422" class="staff-ghost-stem" />
-        <line x1="178" y1="432" x2="274" y2="422" class="staff-beam" />
+        <ellipse cx="164" cy="49.5" rx="6.3" ry="4.5" transform="rotate(-18 164 49.5)" class="staff-ghost-note" />
+        <line x1="169.5" y1="47.5" x2="169.5" y2="18" class="staff-ghost-stem" />
+        <ellipse cx="252" cy="38.5" rx="6.3" ry="4.5" transform="rotate(-18 252 38.5)" class="staff-ghost-note" />
+        <line x1="257.5" y1="36.5" x2="257.5" y2="9" class="staff-ghost-stem" />
+        <line x1="169.5" y1="18" x2="257.5" y2="9" class="staff-beam" />
 
-        <ellipse cx="535" cy="568" rx="6.8" ry="4.9" transform="rotate(-18 535 568)" class="staff-ghost-note" />
-        <line x1="541" y1="566" x2="541" y2="534" class="staff-ghost-stem" />
-        <ellipse cx="785" cy="562" rx="6.8" ry="4.9" transform="rotate(-18 785 562)" class="staff-ghost-note" />
-        <line x1="791" y1="560" x2="791" y2="528" class="staff-ghost-stem" />
+        <ellipse cx="495" cy="134" rx="6.3" ry="4.5" transform="rotate(-18 495 134)" class="staff-ghost-note" />
+        <line x1="500.5" y1="132" x2="500.5" y2="103" class="staff-ghost-stem" />
+        <ellipse cx="730" cy="128.5" rx="6.3" ry="4.5" transform="rotate(-18 730 128.5)" class="staff-ghost-note" />
+        <line x1="735.5" y1="126.5" x2="735.5" y2="98" class="staff-ghost-stem" />
 
-        <ellipse cx="1015" cy="462" rx="6.8" ry="4.9" transform="rotate(-18 1015 462)" class="staff-ghost-note" />
-        <line x1="1021" y1="460" x2="1021" y2="428" class="staff-ghost-stem" />
-        <ellipse cx="1115" cy="468" rx="6.8" ry="4.9" transform="rotate(-18 1115 468)" class="staff-ghost-note" />
-        <line x1="1121" y1="466" x2="1121" y2="434" class="staff-ghost-stem" />
-        <line x1="1021" y1="428" x2="1121" y2="434" class="staff-beam" />
+        <ellipse cx="935" cy="44" rx="6.3" ry="4.5" transform="rotate(-18 935 44)" class="staff-ghost-note" />
+        <line x1="940.5" y1="42" x2="940.5" y2="13" class="staff-ghost-stem" />
+        <ellipse cx="1028" cy="49.5" rx="6.3" ry="4.5" transform="rotate(-18 1028 49.5)" class="staff-ghost-note" />
+        <line x1="1033.5" y1="47.5" x2="1033.5" y2="18" class="staff-ghost-stem" />
+        <line x1="940.5" y1="13" x2="1033.5" y2="18" class="staff-beam" />
 
-        <!-- Final resolved whole-note cadence before double bar -->
-        <ellipse cx="1235" cy="474" rx="7.6" ry="5.3" class="staff-ghost-note-open" />
-        <ellipse cx="1235" cy="568" rx="7.6" ry="5.3" class="staff-ghost-note-open" />
-        <text x="164" y="520" class="staff-dynamic-mark">dolce</text>
+        <ellipse cx="1138" cy="55" rx="7.0" ry="4.9" class="staff-ghost-note-open" />
+        <ellipse cx="1138" cy="134" rx="7.0" ry="4.9" class="staff-ghost-note-open" />
+        <text x="154" y="94" class="staff-dynamic-mark">dolce</text>
       </g>
     </svg>
   </div>
 
-  <!-- Sticky Top Console (Clean Concert Grand Only) -->
+  <!-- Top Console (Brand Mark Appears Only When Dived In to Avoid Redundancy on Landing Stage) -->
   <header class="top-bar">
     <div class="container top-bar-inner">
       <a href="#top" class="brand-mark" id="brand-home-link">
@@ -336,11 +381,11 @@
                 id="key-E4"
                 data-note="E4"
                 data-display="E"
-                data-section="systems"
+                data-section="repertoire"
                 data-key="d"
               >
                 <span class="key-shortcut">D</span>
-                <span class="key-section-label">Systems</span>
+                <span class="key-section-label">Repertoire</span>
                 <span class="key-note-name">E</span>
               </button>
 
@@ -350,11 +395,11 @@
                 id="key-F4"
                 data-note="F4"
                 data-display="F"
-                data-section="builds"
+                data-section="etudes"
                 data-key="f"
               >
                 <span class="key-shortcut">F</span>
-                <span class="key-section-label">Builds</span>
+                <span class="key-section-label">Etudes</span>
                 <span class="key-note-name">F</span>
               </button>
 
@@ -559,14 +604,17 @@
                         <p>Featured on screen as a gala pianist in Season 3 (Ep. 9) of the TV drama <em>Doc</em>.</p>
                         <div class="stage-card-actions">
                           <button type="button" class="btn-brass" data-play-doc="UmP8oyt6SbY">&#9654; Watch Clip</button>
-                          <a href="https://youtu.be/UmP8oyt6SbY" target="_blank" rel="noopener noreferrer" class="btn-outline">YouTube &#8599;</a>
                         </div>
                       </div>
                     </div>
 
                     <div class="mini-stage-card">
                       <div class="mini-stage-thumb">
-                        <img src="assets/images/bow-and-key.jpg" alt="Violin bow resting across piano keys" />
+                        <img
+                          src="assets/images/bow-and-key-banner.jpg"
+                          alt="The Bow and Key banner featuring violin and piano keys"
+                          class="bow-key-img"
+                        />
                       </div>
                       <div class="mini-stage-info">
                         <h4>The Bow and Key</h4>
@@ -579,10 +627,10 @@
                   </div>
                 </article>
 
-                <!-- E: Systems -->
-                <article class="note-panel panel-split" data-panel="systems" hidden>
+                <!-- E: Repertoire -->
+                <article class="note-panel panel-split" data-panel="repertoire" hidden>
                   <div>
-                    <p class="panel-kicker">Note E · Systems</p>
+                    <p class="panel-kicker">Note E · Repertoire</p>
                     <h2 class="panel-heading">PointClickCare</h2>
                     <p class="panel-text">
                       Senior Software Engineer building core backend services, high-volume clinical APIs, and AI code-migration workflows. Full technical details live on my resume.
@@ -609,9 +657,9 @@
                   </div>
                 </article>
 
-                <!-- F: Builds -->
-                <article class="note-panel" data-panel="builds" hidden>
-                  <p class="panel-kicker" style="margin-bottom: 0.65rem;">Note F · Selected Builds</p>
+                <!-- F: Etudes -->
+                <article class="note-panel" data-panel="etudes" hidden>
+                  <p class="panel-kicker" style="margin-bottom: 0.65rem;">Note F · Etudes</p>
                   <div class="mini-builds-grid">
                     <a href="https://finalyze-ai-olive.vercel.app/" target="_blank" rel="noopener noreferrer" class="mini-build-link">
                       <div class="mini-build-top">
@@ -694,11 +742,11 @@
               <button type="button" class="note-tab" data-open-section="stage" data-tab-note="D4">
                 <span class="note-tab-letter">D</span><span>Stage</span>
               </button>
-              <button type="button" class="note-tab" data-open-section="systems" data-tab-note="E4">
-                <span class="note-tab-letter">E</span><span>Systems</span>
+              <button type="button" class="note-tab" data-open-section="repertoire" data-tab-note="E4">
+                <span class="note-tab-letter">E</span><span>Repertoire</span>
               </button>
-              <button type="button" class="note-tab" data-open-section="builds" data-tab-note="F4">
-                <span class="note-tab-letter">F</span><span>Builds</span>
+              <button type="button" class="note-tab" data-open-section="etudes" data-tab-note="F4">
+                <span class="note-tab-letter">F</span><span>Etudes</span>
               </button>
               <button type="button" class="note-tab" data-open-section="roots" data-tab-note="G4">
                 <span class="note-tab-letter">G</span><span>Roots</span>
@@ -709,10 +757,14 @@
             </div>
           </div>
 
-          <!-- Music Stand Brass Collar & Center Post -->
+          <!-- Full-Length Telescoping Concert Music Stand Post -->
           <div class="music-stand-post" aria-hidden="true">
             <span class="stand-collar"></span>
-            <span class="stand-shaft"></span>
+            <span class="stand-upper-tube"></span>
+            <span class="stand-clutch">
+              <span class="stand-clutch-knob"></span>
+            </span>
+            <span class="stand-lower-tube"></span>
           </div>
         </div>
       </section>

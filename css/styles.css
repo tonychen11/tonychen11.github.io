@@ -18,9 +18,9 @@
   --accent-brass-soft: hsla(37, 48%, 63%, 0.14);
   --accent-brass-strong: hsl(38, 58%, 74%);
 
-  --staff-line: hsla(37, 38%, 74%, 0.27);
-  --staff-ink: hsla(37, 46%, 76%, 0.48);
-  --staff-active: hsl(38, 70%, 72%);
+  --staff-line: hsla(37, 42%, 74%, 0.34);
+  --staff-ink: hsla(37, 50%, 76%, 0.58);
+  --staff-active: hsl(38, 72%, 72%);
 
   --bg-folio: linear-gradient(180deg, hsl(28, 11%, 12%) 0%, hsl(28, 10%, 10%) 100%);
   --folio-staff-rule: hsla(37, 38%, 72%, 0.09);
@@ -73,9 +73,9 @@
   --accent-brass-soft: hsla(33, 54%, 35%, 0.12);
   --accent-brass-strong: hsl(32, 62%, 27%);
 
-  --staff-line: hsla(28, 28%, 24%, 0.25);
-  --staff-ink: hsla(28, 32%, 20%, 0.44);
-  --staff-active: hsl(33, 68%, 35%);
+  --staff-line: hsla(28, 32%, 22%, 0.33);
+  --staff-ink: hsla(28, 36%, 18%, 0.56);
+  --staff-active: hsl(33, 70%, 34%);
 
   --bg-folio: linear-gradient(180deg, hsl(40, 46%, 97%) 0%, hsl(38, 38%, 94%) 100%);
   --folio-staff-rule: hsla(28, 28%, 24%, 0.08);
@@ -154,7 +154,7 @@ img {
 }
 
 /* ==========================================================================
-   Engraved Two-System Sheet-Music Backdrop (Revealed Behind Music Stand)
+   Engraved Multi-System Sheet-Music Backdrop (Distributed Top, Mid & Bottom)
    ========================================================================== */
 .sheet-music-backdrop {
   position: fixed;
@@ -162,13 +162,14 @@ img {
   z-index: 1;
   pointer-events: none;
   opacity: 0;
-  transform: scale(1.04);
+  transform: scale(1.03);
   transition: opacity 0.55s var(--ease-out-expo), transform 0.65s var(--ease-out-expo);
   display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   align-items: center;
-  justify-content: center;
   overflow: hidden;
-  padding: 0.75rem 1.25rem;
+  padding: 0.45rem 1.15rem 0.6rem;
 }
 
 .is-dived .sheet-music-backdrop {
@@ -176,11 +177,24 @@ img {
   transform: scale(1);
 }
 
-.sheet-svg {
-  width: 98%;
-  max-width: 1340px;
-  height: 100%;
-  max-height: 89vh;
+.sheet-system {
+  width: 100%;
+  max-width: 1360px;
+  height: auto;
+  flex-shrink: 0;
+}
+
+.sheet-system-top {
+  max-height: 22vh;
+}
+
+.sheet-system-mid {
+  max-height: 17vh;
+  opacity: 0.86;
+}
+
+.sheet-system-bottom {
+  max-height: 20vh;
 }
 
 .staff-line {
@@ -408,16 +422,22 @@ img {
 }
 
 /* ==========================================================================
-   Top Bar
+   Top Bar (Brand Mark Revealed Only When Dived In)
    ========================================================================== */
 .top-bar {
   position: sticky;
   top: 0;
   z-index: 80;
+  background: transparent;
+  border-bottom: 1px solid transparent;
+  transition: background-color 0.3s ease, border-color 0.3s ease, backdrop-filter 0.3s ease;
+}
+
+.is-dived .top-bar {
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   background: var(--bg-glass);
-  border-bottom: 1px solid var(--hairline);
+  border-bottom-color: var(--hairline);
 }
 
 .top-bar-inner {
@@ -432,6 +452,16 @@ img {
   display: inline-flex;
   align-items: baseline;
   gap: 0.55rem;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition: opacity 0.28s ease, transform 0.28s var(--ease-out-expo);
+}
+
+.is-dived .brand-mark {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
 }
 
 .brand-name {
@@ -489,6 +519,10 @@ img {
   flex-direction: column;
   justify-content: center;
   padding: 1.1rem 0 1.35rem;
+}
+
+.is-dived .concert-stage {
+  overflow: hidden;
 }
 
 .piano-home-stage {
@@ -553,7 +587,7 @@ img {
 }
 
 .music-stand {
-  max-width: 790px;
+  max-width: 755px;
   margin: 0 auto;
   position: relative;
 }
@@ -561,6 +595,7 @@ img {
 /* Ebony & Walnut Music Stand Desk Frame */
 .music-stand-desk {
   position: relative;
+  z-index: 3;
   background: linear-gradient(180deg, #211c18 0%, #120f0d 100%);
   padding: 0.65rem 0.72rem 0.55rem;
   border-radius: 14px 14px 3px 3px;
@@ -677,7 +712,7 @@ img {
 /* Protruding 3D Music Stand Lip / Shelf */
 .music-stand-ledge {
   position: relative;
-  z-index: 3;
+  z-index: 4;
   margin: 0 -0.85rem;
   padding: 0.55rem 1rem 0.6rem;
   background: linear-gradient(180deg, #2a231d 0%, #171310 58%, #0d0b09 100%);
@@ -731,33 +766,81 @@ img {
   color: #DFB97C;
 }
 
-/* Music Stand Brass Collar & Tapered Post */
+/* Full-Length Telescoping Concert Music Stand Column */
 .music-stand-post {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 46vh;
+  min-height: 260px;
   display: flex;
   flex-direction: column;
   align-items: center;
   pointer-events: none;
+  z-index: 2;
 }
 
 .stand-collar {
-  width: 44px;
-  height: 7px;
+  width: 52px;
+  height: 8px;
+  flex-shrink: 0;
   border-radius: 0 0 5px 5px;
-  background: linear-gradient(90deg, #7c5d32 0%, #d9b679 50%, #7c5d32 100%);
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.6);
+  background: linear-gradient(90deg, #74562d 0%, #dfc088 50%, #74562d 100%);
+  box-shadow: 0 3px 9px rgba(0, 0, 0, 0.62);
 }
 
-.stand-shaft {
+.stand-upper-tube {
   width: 15px;
-  height: 30px;
+  height: 62px;
+  flex-shrink: 0;
   background: linear-gradient(
     90deg,
-    rgba(16, 13, 11, 0.95) 0%,
-    rgba(46, 39, 33, 0.95) 45%,
-    rgba(12, 10, 8, 0.95) 100%
+    #0e0c0a 0%,
+    #362f29 36%,
+    #52473e 48%,
+    #1c1815 74%,
+    #090807 100%
   );
-  -webkit-mask-image: linear-gradient(180deg, #000 35%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 35%, transparent 100%);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+}
+
+.stand-clutch {
+  position: relative;
+  width: 26px;
+  height: 15px;
+  flex-shrink: 0;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #6b4f28 0%, #dfc088 45%, #8a6837 82%, #4d381b 100%);
+  border-top: 1px solid rgba(255, 240, 208, 0.48);
+  border-bottom: 1px solid rgba(18, 13, 9, 0.85);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+}
+
+.stand-clutch-knob {
+  position: absolute;
+  right: -8px;
+  top: 3px;
+  width: 8px;
+  height: 9px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, #e0c18a 0%, #8c6a39 55%, #59411f 100%);
+  box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.stand-lower-tube {
+  width: 21px;
+  flex: 1;
+  min-height: 165px;
+  background: linear-gradient(
+    90deg,
+    #0b0908 0%,
+    #2e2823 35%,
+    #483f37 48%,
+    #191512 76%,
+    #070605 100%
+  );
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.48);
 }
 
 /* ==========================================================================
@@ -864,7 +947,7 @@ img {
 
 .mini-stage-thumb {
   width: 100%;
-  aspect-ratio: 16 / 8.4;
+  aspect-ratio: 16 / 9.2;
   border-radius: var(--radius-sm);
   overflow: hidden;
   background: #0d0c0b;
@@ -878,6 +961,10 @@ img {
 
 .mini-stage-thumb img.doc-gala-img {
   object-position: 56% 42%;
+}
+
+.mini-stage-thumb img.bow-key-img {
+  object-position: 50% 51%;
 }
 
 .mini-stage-info {
@@ -1356,6 +1443,23 @@ img {
 }
 
 @media (max-width: 820px) {
+  .is-dived .concert-stage {
+    overflow: visible;
+  }
+
+  .music-stand-post {
+    position: relative;
+    top: auto;
+    left: auto;
+    transform: none;
+    height: 120px;
+    min-height: 0;
+  }
+
+  .stand-lower-tube {
+    min-height: 40px;
+  }
+
   .panel-split,
   .mini-stage-grid,
   .mini-builds-grid {
