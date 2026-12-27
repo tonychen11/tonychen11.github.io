@@ -78,3 +78,14 @@ python tools/make_og_image.py
 ## Where it lives
 
 The site is served by GitHub Pages from the `main` branch of this repository at https://tonychen11.github.io/. Pushing to `main` publishes it. The previous portfolio is archived at https://tonychen11.github.io/portfolio-2019/.
+
+## License
+
+The code in this repository (the HTML, CSS and JavaScript, including the sheet-music engraver and the piano synthesizer, and the scripts in `tools/`) is released under the [MIT License](LICENSE).
+
+The license covers the code only. It does not cover:
+
+- **Personal content:** the text about me, my resume (`assets/Tony_Chen_Resume.pdf`), the photographs and artwork in `assets/images/`, and the link-preview image. All rights reserved.
+- **Other people's music:** the melodies and harmonies of *Mia & Sebastian's Theme*, *Fly Me to the Moon* and *Just the Way You Are* belong to their composers and publishers. They appear here as short excerpts and are not mine to license.
+
+The classical excerpts engraved behind each section are in the public domain.
