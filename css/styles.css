@@ -1184,6 +1184,14 @@ a.setlist-title:hover {
   color: var(--text-secondary);
 }
 
+.request-status.is-problem {
+  color: hsl(8, 70%, 66%);
+}
+
+[data-theme="ivory"] .request-status.is-problem {
+  color: hsl(6, 62%, 38%);
+}
+
 /* Stage Cards (Doc S3 Gala Photo & @thebowandkey) */
 .mini-stage-grid {
   display: grid;

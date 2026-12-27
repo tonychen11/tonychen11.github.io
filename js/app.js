@@ -2356,8 +2356,11 @@
     });
 
   if (requestForm) {
-    const say = (text) => {
-      if (requestStatus) requestStatus.textContent = text;
+    // problem = true colours the message so a failure is not mistaken for the thank-you
+    const say = (text, problem = false) => {
+      if (!requestStatus) return;
+      requestStatus.textContent = text;
+      requestStatus.classList.toggle('is-problem', problem);
     };
 
     // One request a day per browser. This is a courtesy limit, not security: it stops casual
@@ -2381,7 +2384,7 @@
       if (!song) {
         songInput.setAttribute('aria-invalid', 'true');
         songInput.focus();
-        say('Tell me the song first.');
+        say('Tell me the song first.', true);
         return;
       }
       songInput.removeAttribute('aria-invalid');
@@ -2466,12 +2469,12 @@
             requestForm.elements.song.value = song;
             requestForm.elements.artist.value = artist;
             requestForm.elements.from.value = from;
-            say("That request didn't go through after all. Please send it again, or use Copy Email under Encore.");
+            say("Sorry, that request didn't reach me after all. I've put it back in the form: please press Send request again.", true);
             return;
           }
           settled = true;
           openEmail();
-          say("The request service didn't accept it, so your email app should open with it filled in instead.");
+          say("The request service didn't accept it, so your email app should open with it filled in instead.", true);
         });
     });
   }
