@@ -77,4 +77,4 @@ python tools/make_og_image.py
 
 ## Where it lives
 
-The site is served by GitHub Pages from the `main` branch of this repository at https://tonychen11.github.io/. Pushing to `main` publishes it. The previous portfolio is archived at https://tonychen11.github.io/portfolio-2022/.
+The site is served by GitHub Pages from the `main` branch of this repository at https://tonychen11.github.io/. Pushing to `main` publishes it. The previous portfolio is archived at https://tonychen11.github.io/portfolio-2019/.
