@@ -75,6 +75,6 @@ Requests are sent through [FormSubmit](https://formsubmit.co), which is free and
 python tools/make_og_image.py
 ```
 
-## Before going live
+## Where it lives
 
-`index.html` points the link-preview image at `https://tonychen11.github.io/assets/og-image.jpg`. If the site is served from a different address (for example `tonychen11.github.io/grand-octave/`), update that `og:image` URL to match.
+The site is served by GitHub Pages from the `main` branch of this repository at https://tonychen11.github.io/. Pushing to `main` publishes it. The previous portfolio is archived at https://tonychen11.github.io/portfolio-2022/.
