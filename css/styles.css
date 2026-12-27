@@ -1092,6 +1092,17 @@ a.setlist-title:hover {
   overflow-wrap: anywhere;
 }
 
+/* Who asked for it: a quiet label on its own line, so it never wraps into the artist */
+.setlist-note {
+  margin-top: 0.28rem;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
 .setlist-tag {
   flex-shrink: 0;
   font-family: var(--font-mono);

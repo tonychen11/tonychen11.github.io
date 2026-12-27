@@ -2276,7 +2276,7 @@
     }
   }
 
-  function setlistRow({ title, sub, tag, link }) {
+  function setlistRow({ title, sub, note, tag, link }) {
     const li = document.createElement('li');
     li.className = 'setlist-item';
 
@@ -2297,6 +2297,13 @@
       subEl.className = 'setlist-sub';
       subEl.textContent = sub;
       main.appendChild(subEl);
+    }
+    // A small third line, used for who asked for a song
+    if (note) {
+      const noteEl = document.createElement('span');
+      noteEl.className = 'setlist-note';
+      noteEl.textContent = note;
+      main.appendChild(noteEl);
     }
     li.appendChild(main);
 
@@ -2331,7 +2338,8 @@
         const from = tidy(r.from, 40);
         return {
           title: tidy(r.song, 90),
-          sub: [artist, from ? `requested by ${from}` : ''].filter(Boolean).join(' · '),
+          sub: artist,
+          note: from ? `Requested by ${from}` : '',
           tag: REQUEST_TAGS[String(r.status || 'queued').toLowerCase()] || REQUEST_TAGS.queued,
           link: r.link
         };
