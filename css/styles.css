@@ -12,7 +12,7 @@
 
   --text-primary: hsl(38, 32%, 93%);
   --text-secondary: hsl(34, 12%, 68%);
-  --text-muted: hsl(32, 9%, 49%);
+  --text-muted: hsl(32, 10%, 57%);
 
   --accent-brass: hsl(37, 48%, 63%);
   --accent-brass-soft: hsla(37, 48%, 63%, 0.14);
@@ -20,6 +20,7 @@
 
   --staff-line: hsla(37, 42%, 74%, 0.34);
   --staff-ink: hsla(37, 50%, 76%, 0.58);
+  --staff-ink-solid: hsl(37, 50%, 76%);
   --staff-active: hsl(38, 72%, 72%);
 
   --bg-folio: linear-gradient(180deg, hsl(28, 11%, 12%) 0%, hsl(28, 10%, 10%) 100%);
@@ -67,7 +68,7 @@
 
   --text-primary: hsl(26, 18%, 13%);
   --text-secondary: hsl(28, 11%, 34%);
-  --text-muted: hsl(28, 9%, 48%);
+  --text-muted: hsl(28, 10%, 40%);
 
   --accent-brass: hsl(33, 54%, 35%);
   --accent-brass-soft: hsla(33, 54%, 35%, 0.12);
@@ -75,6 +76,7 @@
 
   --staff-line: hsla(28, 32%, 22%, 0.33);
   --staff-ink: hsla(28, 36%, 18%, 0.56);
+  --staff-ink-solid: hsl(28, 36%, 18%);
   --staff-active: hsl(33, 70%, 34%);
 
   --bg-folio: linear-gradient(180deg, hsl(40, 46%, 97%) 0%, hsl(38, 38%, 94%) 100%);
@@ -146,6 +148,25 @@ img {
   display: block;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-brass-strong);
+  outline-offset: 2px;
+}
+
+.dive-card:focus {
+  outline: none;
+}
+
 .container {
   width: 100%;
   max-width: var(--container-max);
@@ -178,6 +199,7 @@ img {
 }
 
 .sheet-system {
+  overflow: visible;
   width: 100%;
   max-width: 1360px;
   height: auto;
@@ -218,15 +240,6 @@ img {
   user-select: none;
 }
 
-.staff-time-sig {
-  fill: var(--staff-ink);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 32px;
-  text-anchor: middle;
-  transition: opacity 0.25s ease;
-}
-
 .staff-tempo-mark {
   fill: var(--staff-ink);
   font-family: var(--font-display);
@@ -236,71 +249,85 @@ img {
   letter-spacing: 0.03em;
 }
 
-.staff-dynamic-mark {
+.staff-title-mark {
   fill: var(--staff-ink);
   font-family: var(--font-display);
-  font-style: italic;
-  font-size: 17px;
+  font-weight: 600;
+  font-size: 18px;
+  letter-spacing: 0.02em;
+  text-anchor: end;
 }
 
-.staff-slur {
+/* Engraved piece: drawn by js/app.js. Solid ink inside one translucent group so
+   stems, beams and noteheads never darken where they overlap. */
+.score-ink {
+  opacity: 0.58;
+  fill: var(--staff-ink-solid);
+  stroke: none;
+  animation: scoreInkIn 0.7s var(--ease-out-expo);
+}
+
+.score-ink .ink-line {
   fill: none;
-  stroke: var(--staff-ink);
-  stroke-width: 1.6;
-  stroke-dasharray: 640;
-  stroke-dashoffset: 640;
-  transition: stroke-dashoffset 1.05s var(--ease-out-expo) 0.12s;
-}
-
-.is-dived .staff-slur {
-  stroke-dashoffset: 0;
-}
-
-.staff-ghost-note {
-  fill: var(--staff-ink);
-}
-
-.staff-ghost-note-open {
-  fill: none;
-  stroke: var(--staff-ink);
-  stroke-width: 1.9;
-}
-
-.staff-ghost-stem {
-  stroke: var(--staff-ink);
+  stroke: var(--staff-ink-solid);
   stroke-width: 1.35;
-}
-
-.staff-beam {
-  stroke: var(--staff-ink);
-  stroke-width: 3.4;
   stroke-linecap: round;
 }
 
-/* Active Struck Note Illuminated on the Upper Treble Staff */
-.active-staff-note-group {
-  transition: transform 0.42s var(--ease-out-expo);
+.score-ink .ink-open {
+  fill: none;
+  stroke: var(--staff-ink-solid);
+  stroke-width: 1.9;
 }
 
-.active-staff-halo {
+.score-ink .ink-time {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 32px;
+  text-anchor: middle;
+}
+
+.score-ink .ink-mark {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 700;
+  font-size: 15px;
+  text-anchor: middle;
+}
+
+@keyframes scoreInkIn {
+  from { opacity: 0; }
+  to { opacity: 0.58; }
+}
+
+/* The piece's first note is the section's note: lit on the staff */
+.score-keynote {
   fill: var(--staff-active);
+}
+
+.score-keynote .ink-line {
+  fill: none;
+  stroke: var(--staff-active);
+  stroke-width: 1.95;
+  stroke-linecap: round;
+}
+
+.score-keynote .ink-open {
+  fill: none;
+  stroke: var(--staff-active);
+  stroke-width: 1.9;
+}
+
+.score-keynote .keynote-halo {
   opacity: 0.24;
+  transform-box: fill-box;
+  transform-origin: center;
   animation: notePulse 2.6s ease-in-out infinite;
 }
 
-.active-staff-head {
-  fill: var(--staff-active);
-}
-
-.active-staff-stem,
-.active-staff-ledger {
-  stroke: var(--staff-active);
-  stroke-width: 1.95;
-}
-
 @keyframes notePulse {
-  0%, 100% { r: 19px; opacity: 0.18; }
-  50% { r: 26px; opacity: 0.34; }
+  0%, 100% { transform: scale(0.95); opacity: 0.18; }
+  50% { transform: scale(1.3); opacity: 0.34; }
 }
 
 /* Musical Note Dive Flight Animation */
@@ -454,17 +481,20 @@ img {
   gap: 0.55rem;
   opacity: 0;
   pointer-events: none;
+  visibility: hidden; /* also takes the hidden link out of the Tab order */
   transform: translateY(-4px);
-  transition: opacity 0.28s ease, transform 0.28s var(--ease-out-expo);
+  transition: opacity 0.28s ease, transform 0.28s var(--ease-out-expo), visibility 0.28s;
 }
 
 .is-dived .brand-mark {
   opacity: 1;
   pointer-events: auto;
+  visibility: visible;
   transform: translateY(0);
 }
 
 .brand-name {
+  white-space: nowrap;
   font-family: var(--font-display);
   font-size: 1.38rem;
   font-weight: 600;
@@ -494,6 +524,7 @@ img {
   color: var(--text-secondary);
   background: var(--bg-elevated);
   border: 1px solid var(--hairline);
+  white-space: nowrap;
   transition: all 0.18s ease;
 }
 
@@ -557,10 +588,47 @@ img {
   line-height: 1.08;
 }
 
+/* The name: every letter is its own free-standing ivory key */
+.name-tiles {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 7px;
+  line-height: 1;
+}
+
+.name-tile {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: clamp(1.8rem, 5vw, 3rem);
+  height: clamp(3.2rem, 8.8vw, 5.2rem);
+  padding-bottom: 0.4rem;
+  border-radius: 3px 3px 7px 7px;
+  background: linear-gradient(180deg, var(--ivory-top) 0%, var(--ivory-bottom) 89%, var(--ivory-front) 100%);
+  box-shadow: 0 5px 0 #b8ab95, 0 12px 18px rgba(0, 0, 0, 0.5), 0 -1px 0 rgba(255, 255, 255, 0.8) inset;
+  color: #241f1a;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 3.5vw, 2.15rem);
+  font-weight: 600;
+}
+
+/* On the pale Ivory page the keys need an edge to stand out from the background */
+[data-theme="ivory"] .name-tile {
+  box-shadow:
+    0 0 0 1px rgba(60, 45, 25, 0.22),
+    0 5px 0 #a89a82,
+    0 12px 18px rgba(60, 45, 25, 0.26),
+    0 -1px 0 rgba(255, 255, 255, 0.8) inset;
+}
+
+.name-tile-gap {
+  width: clamp(0.5rem, 1.6vw, 1rem);
+}
+
 .stage-intro p {
   font-size: 0.96rem;
   color: var(--text-secondary);
-  margin-top: 0.38rem;
+  margin-top: 0.8rem;
 }
 
 /* ==========================================================================
@@ -692,14 +760,33 @@ img {
   color: var(--accent-brass-strong);
 }
 
-.dive-note-pill {
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  color: var(--accent-brass);
-  padding: 0.24rem 0.7rem;
-  border-radius: 999px;
-  background: var(--accent-brass-soft);
+.dive-header-side {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
 }
+
+/* Plays the opening of the piece engraved behind the open section */
+.score-play {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.74rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--accent-brass-strong);
+  background: transparent;
+  border: 1px solid var(--accent-brass);
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.score-play:hover,
+.score-play.is-playing {
+  background: var(--accent-brass);
+  color: #16130f;
+}
+
 
 .dive-body {
   position: relative;
@@ -873,14 +960,17 @@ img {
   align-items: center;
 }
 
-.panel-kicker {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--accent-brass);
-  margin-bottom: 0.35rem;
+/* Wide screens: the role column is as wide as its longest line, so every row stays on one line */
+@media (min-width: 821px) {
+  .panel-split-roles {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .panel-split-roles .meta-pill > :last-child {
+    white-space: nowrap;
+  }
 }
+
 
 .panel-heading {
   font-family: var(--font-display);
@@ -901,6 +991,10 @@ img {
   flex-wrap: wrap;
   gap: 0.55rem;
   margin-top: 0.9rem;
+}
+
+.panel-actions-flush {
+  margin-top: 0;
 }
 
 .meta-pills {
@@ -926,6 +1020,168 @@ img {
   font-size: 0.68rem;
   color: var(--accent-brass);
   text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.meta-pill > :last-child {
+  text-align: right;
+}
+
+/* Rehearsal and Coda lists (pieces in practice, approved song requests) */
+.panel-split-top {
+  align-items: start;
+}
+
+.setlist {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 15.5rem;
+  overflow-y: auto;
+}
+
+/* A long list scrolls inside its own window so the music stand never grows */
+.setlist {
+  scrollbar-width: thin;
+  scrollbar-color: var(--hairline-strong) transparent;
+  padding-right: 0.15rem;
+}
+
+#request-list {
+  max-height: 13.2rem;
+}
+
+.setlist-count {
+  color: var(--text-muted);
+}
+
+.setlist-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.58rem 0.9rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+}
+
+.setlist-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.setlist-title {
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+a.setlist-title:hover {
+  color: var(--accent-brass-strong);
+}
+
+.setlist-sub {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.setlist-tag {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent-brass);
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  background: var(--accent-brass-soft);
+  white-space: nowrap;
+}
+
+.setlist-empty {
+  padding: 0.75rem 0.9rem;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  border: 1px dashed var(--hairline-strong);
+  border-radius: var(--radius-sm);
+}
+
+.request-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+  margin-top: 0.9rem;
+  max-width: 26rem;
+}
+
+/* Song takes the full width; artist and name share the next row to keep the page short */
+.request-form .field:first-of-type,
+.request-actions {
+  grid-column: 1 / -1;
+}
+
+.field {
+  display: grid;
+  gap: 0.22rem;
+}
+
+.field-label {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-brass);
+}
+
+.field input {
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  font: inherit;
+  font-size: 0.88rem;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+}
+
+.field input:focus-visible {
+  outline: none;
+  border-color: var(--accent-brass);
+  box-shadow: 0 0 0 2px var(--accent-brass-soft);
+}
+
+.field input[aria-invalid="true"] {
+  border-color: hsl(4, 62%, 58%);
+}
+
+.field-trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.request-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-top: 0.2rem;
+}
+
+.request-status {
+  flex: 1;
+  min-width: 12rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
 }
 
 /* Stage Cards (Doc S3 Gala Photo & @thebowandkey) */
@@ -937,34 +1193,95 @@ img {
 
 .mini-stage-card {
   display: flex;
-  flex-direction: column;
-  gap: 0.72rem;
+  align-items: stretch;
+  gap: 0.8rem;
   padding: 0.72rem;
   background: var(--bg-surface);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
 }
 
+/* Compact by default: a small picture beside the text keeps this section the same height as the others */
 .mini-stage-thumb {
-  width: 100%;
-  aspect-ratio: 16 / 9.2;
+  position: relative;
+  flex: 0 0 38%;
+  min-height: 7.4rem;
   border-radius: var(--radius-sm);
   overflow: hidden;
   background: #0d0c0b;
 }
 
 .mini-stage-thumb img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
+  display: block;
   object-fit: cover;
 }
 
 .mini-stage-thumb img.doc-gala-img {
-  object-position: 56% 42%;
+  object-position: 62% 42%;
 }
 
 .mini-stage-thumb img.bow-key-img {
   object-position: 50% 51%;
+}
+
+/* The Doc clip's screen, laid over the page */
+.clip-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 1.2rem;
+  background: rgba(8, 7, 6, 0.86);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.clip-stage[hidden] {
+  display: none;
+}
+
+.clip-frame {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.6rem;
+  /* As wide as fits, without the 16:9 screen ever being taller than the window */
+  width: min(100%, 960px, calc((100vh - 7rem) * 16 / 9));
+}
+
+.clip-close {
+  padding: 0.36rem 0.8rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #16130f;
+  background: hsl(37, 48%, 63%);
+}
+
+.clip-close:hover {
+  background: hsl(38, 58%, 74%);
+}
+
+.clip-screen {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid rgba(226, 192, 138, 0.35);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7);
+}
+
+.clip-screen iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
 }
 
 .mini-stage-info {
@@ -973,7 +1290,7 @@ img {
   flex: 1;
 }
 
-.mini-stage-info h4 {
+.mini-stage-info h3 {
   font-family: var(--font-display);
   font-size: 1.22rem;
   font-weight: 600;
@@ -994,20 +1311,6 @@ img {
   flex-wrap: wrap;
 }
 
-.inline-video-box {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  max-height: 225px;
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  background: #000;
-}
-
-.inline-video-box iframe {
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
 
 /* Builds 3-Card Row (Finalyze, AlgoGen, PostCreds) */
 .mini-builds-grid {
@@ -1062,6 +1365,15 @@ img {
   background: var(--bg-surface);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
+}
+
+.stack-label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--accent-brass);
+  margin-bottom: 0.5rem;
 }
 
 .chip-cloud {
@@ -1123,6 +1435,13 @@ img {
   background: var(--accent-brass-strong);
 }
 
+/* Ivory's brass is a deep brown, so its buttons take light lettering */
+[data-theme="ivory"] .btn-brass,
+[data-theme="ivory"] .score-play:hover,
+[data-theme="ivory"] .score-play.is-playing {
+  color: #fff8ea;
+}
+
 .btn-outline {
   background: var(--bg-surface);
   color: var(--text-primary);
@@ -1178,9 +1497,19 @@ img {
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: rgba(232, 205, 158, 0.78);
+  gap: 0.6rem;
+}
+
+#fallboard-status {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .freeplay-toggle {
+  flex-shrink: 0;
+  white-space: nowrap;
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
@@ -1224,7 +1553,7 @@ img {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 3px;
 }
 
@@ -1483,7 +1812,40 @@ img {
   }
 }
 
+/* Touch devices have no Esc key or laptop keyboard to play on */
+@media (hover: none), (max-width: 540px) {
+  .kbd-only {
+    display: none;
+  }
+}
+
 @media (max-width: 540px) {
+  .container {
+    padding: 0 0.9rem;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  /* 16px stops phones from zooming the page when a field is tapped */
+  .field input {
+    font-size: 1rem;
+  }
+
+  .brand-name {
+    font-size: 1.15rem;
+  }
+
+  .console-controls {
+    gap: 0.3rem;
+  }
+
+  .ctrl-btn {
+    padding: 0.32rem 0.5rem;
+    font-size: 0.7rem;
+  }
+
   .music-stand-ledge {
     margin: 0 -0.25rem;
     padding: 0.5rem 0.6rem;
@@ -1491,5 +1853,57 @@ img {
 
   .dive-card {
     padding: 1.15rem;
+  }
+
+  .grand-octave-shell {
+    padding: 0.7rem 0.6rem 0.8rem;
+  }
+
+  .white-keys {
+    gap: 2px;
+  }
+
+  .white-key {
+    height: 168px;
+    padding: 0.5rem 0 0.55rem;
+  }
+
+  .black-keys {
+    height: 98px;
+  }
+
+  .black-key {
+    width: 8.6%;
+  }
+
+  /* Section names run up the key so they fit a narrow phone key */
+  .key-section-label {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 0.7rem;
+    letter-spacing: 0.02em;
+    margin-bottom: 0.4rem;
+  }
+
+  .piano-console-bar {
+    justify-content: center;
+  }
+
+  .song-bar {
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .dive-note-burst {
+    display: none;
   }
 }

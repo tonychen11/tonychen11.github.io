@@ -14,6 +14,12 @@
     content="Interactive piano portfolio of Tony Chen. Press a note to dive in."
   />
   <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://tonychen11.github.io/assets/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Tony Chen's piano-themed site: a playable octave whose keys open each section" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#100e0d" />
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -23,6 +29,15 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="css/styles.css" />
+  <script>
+    // Apply the saved theme before first paint so there is no flash
+    try {
+      var savedTheme = localStorage.getItem('grand-octave:theme');
+      if (savedTheme === 'ivory' || savedTheme === 'night') {
+        document.documentElement.setAttribute('data-theme', savedTheme);
+      }
+    } catch (e) {}
+  </script>
 </head>
 
 <body>
@@ -38,247 +53,17 @@
     <span class="burst-grace burst-grace-right">&#9835;</span>
   </div>
 
-  <!-- Living Engraved Multi-System Sheet-Music Page Backdrop (Responsive Across Square & Widescreen Viewports) -->
+  <!-- Sheet-music backdrop: js/app.js draws the staves and engraves each section's piece -->
   <div class="sheet-music-backdrop" id="sheet-music-backdrop" aria-hidden="true">
-    <!-- SYSTEM 1: Pinned Near Top of Stage (Unobstructed Above Music Stand) -->
-    <svg class="sheet-system sheet-system-top" viewBox="0 0 1240 198" preserveAspectRatio="xMidYMin meet">
-      <!-- Tempo / Expression Marking -->
-      <text x="50" y="28" class="staff-tempo-mark" id="staff-tempo-mark">Preludio · Moderato</text>
-
-      <!-- Piano Accolade Brace & Left Bar -->
-      <path
-        d="M 42 50 C 25 60, 31 102, 16 117 C 31 132, 25 174, 42 184 C 31 171, 36 132, 23 117 C 36 102, 31 63, 42 50 Z"
-        class="staff-glyph"
-      />
-      <line x1="48" y1="50" x2="48" y2="184" class="staff-barline" />
-
-      <!-- Treble Staff (y = 50, 61, 72, 83, 94) -->
-      <g>
-        <line x1="48" y1="50" x2="1216" y2="50" class="staff-line" />
-        <line x1="48" y1="61" x2="1216" y2="61" class="staff-line" />
-        <line x1="48" y1="72" x2="1216" y2="72" class="staff-line" />
-        <line x1="48" y1="83" x2="1216" y2="83" class="staff-line" />
-        <line x1="48" y1="94" x2="1216" y2="94" class="staff-line" />
-      </g>
-
-      <!-- Bass Staff (y = 140, 151, 162, 173, 184) -->
-      <g>
-        <line x1="48" y1="140" x2="1216" y2="140" class="staff-line" />
-        <line x1="48" y1="151" x2="1216" y2="151" class="staff-line" />
-        <line x1="48" y1="162" x2="1216" y2="162" class="staff-line" />
-        <line x1="48" y1="173" x2="1216" y2="173" class="staff-line" />
-        <line x1="48" y1="184" x2="1216" y2="184" class="staff-line" />
-      </g>
-
-      <!-- Measure Barlines -->
-      <line x1="425" y1="50" x2="425" y2="184" class="staff-barline" />
-      <line x1="825" y1="50" x2="825" y2="184" class="staff-barline" />
-      <line x1="1216" y1="50" x2="1216" y2="184" class="staff-barline" />
-
-      <!-- Engraved Treble & Bass Clefs -->
-      <g transform="translate(55, 30) scale(0.84)">
-        <path
-          d="M 24 96 C 24 104, 14 106, 12 99 C 10 93, 18 89, 21 94 C 17 95, 16 100, 20 100 C 22 100, 22 96, 22 91 L 22 14 C 22 4, 32 2, 35 12 C 38 22, 26 35, 14 48 C 4 59, 4 76, 19 81 C 33 85, 42 74, 40 62 C 38 50, 25 46, 18 55 C 13 61, 16 70, 24 72 C 20 73, 12 67, 14 57 C 17 44, 36 42, 43 56 C 48 68, 40 86, 22 85 L 24 96 Z"
-          class="staff-glyph"
-        />
-      </g>
-      <g transform="translate(57, 137) scale(0.82)">
-        <path
-          d="M 12 18 C 12 10, 20 5, 29 7 C 39 9, 43 20, 38 31 C 33 43, 20 52, 9 57 C 18 50, 29 41, 33 29 C 36 19, 32 11, 25 11 C 19 11, 17 15, 20 17 C 23 19, 22 24, 17 24 C 13 24, 12 21, 12 18 Z"
-          class="staff-glyph"
-        />
-        <circle cx="47" cy="12" r="2.6" class="staff-glyph" />
-        <circle cx="47" cy="24" r="2.6" class="staff-glyph" />
-      </g>
-
-      <!-- Dynamic Time Signature -->
-      <g id="time-signature-group">
-        <text x="122" y="71" class="staff-time-sig" id="staff-time-top-treble">4</text>
-        <text x="122" y="93" class="staff-time-sig" id="staff-time-bot-treble">4</text>
-        <text x="122" y="161" class="staff-time-sig" id="staff-time-top-bass">4</text>
-        <text x="122" y="183" class="staff-time-sig" id="staff-time-bot-bass">4</text>
-      </g>
-
-      <!-- Phrase Slurs & Engraved Notes Across All 3 Upper Measures -->
-      <path d="M 174 68 C 310 30, 520 32, 710 68" class="staff-slur" />
-      <path d="M 865 62 C 980 34, 1115 38, 1182 72" class="staff-slur" />
-
-      <g class="staff-passage">
-        <ellipse cx="248" cy="83" rx="6.3" ry="4.5" transform="rotate(-18 248 83)" class="staff-ghost-note" />
-        <line x1="253.5" y1="81" x2="253.5" y2="51" class="staff-ghost-stem" />
-        <ellipse cx="316" cy="72" rx="6.3" ry="4.5" transform="rotate(-18 316 72)" class="staff-ghost-note" />
-        <line x1="321.5" y1="70" x2="321.5" y2="41" class="staff-ghost-stem" />
-        <ellipse cx="374" cy="77.5" rx="6.3" ry="4.5" transform="rotate(-18 374 77.5)" class="staff-ghost-note" />
-        <line x1="379.5" y1="75.5" x2="379.5" y2="46" class="staff-ghost-stem" />
-        <line x1="321.5" y1="41" x2="379.5" y2="46" class="staff-beam" />
-
-        <ellipse cx="495" cy="66.5" rx="6.3" ry="4.5" transform="rotate(-18 495 66.5)" class="staff-ghost-note" />
-        <line x1="500.5" y1="64.5" x2="500.5" y2="35" class="staff-ghost-stem" />
-        <ellipse cx="605" cy="61" rx="6.6" ry="4.7" transform="rotate(-18 605 61)" class="staff-ghost-note-open" />
-        <line x1="610.5" y1="59" x2="610.5" y2="30" class="staff-ghost-stem" />
-        <ellipse cx="735" cy="72" rx="6.3" ry="4.5" transform="rotate(-18 735 72)" class="staff-ghost-note" />
-        <line x1="740.5" y1="70" x2="740.5" y2="40" class="staff-ghost-stem" />
-
-        <ellipse cx="890" cy="66.5" rx="6.3" ry="4.5" transform="rotate(-18 890 66.5)" class="staff-ghost-note" />
-        <line x1="895.5" y1="64.5" x2="895.5" y2="36" class="staff-ghost-stem" />
-        <ellipse cx="962" cy="61" rx="6.3" ry="4.5" transform="rotate(-18 962 61)" class="staff-ghost-note" />
-        <line x1="967.5" y1="59" x2="967.5" y2="32" class="staff-ghost-stem" />
-        <line x1="895.5" y1="36" x2="967.5" y2="32" class="staff-beam" />
-
-        <ellipse cx="1055" cy="72" rx="6.3" ry="4.5" transform="rotate(-18 1055 72)" class="staff-ghost-note" />
-        <line x1="1060.5" y1="70" x2="1060.5" y2="40" class="staff-ghost-stem" />
-        <ellipse cx="1148" cy="77.5" rx="6.6" ry="4.7" transform="rotate(-18 1148 77.5)" class="staff-ghost-note-open" />
-        <line x1="1153.5" y1="75.5" x2="1153.5" y2="45" class="staff-ghost-stem" />
-
-        <!-- Bass arpeggio accompaniment -->
-        <ellipse cx="172" cy="173" rx="6.2" ry="4.4" transform="rotate(-18 172 173)" class="staff-ghost-note" />
-        <line x1="177.5" y1="171" x2="177.5" y2="142" class="staff-ghost-stem" />
-        <ellipse cx="235" cy="162" rx="6.2" ry="4.4" transform="rotate(-18 235 162)" class="staff-ghost-note" />
-        <line x1="240.5" y1="160" x2="240.5" y2="133" class="staff-ghost-stem" />
-        <line x1="177.5" y1="142" x2="240.5" y2="133" class="staff-beam" />
-
-        <ellipse cx="520" cy="167.5" rx="6.5" ry="4.6" transform="rotate(-18 520 167.5)" class="staff-ghost-note-open" />
-        <line x1="525.5" y1="165.5" x2="525.5" y2="136" class="staff-ghost-stem" />
-        <ellipse cx="920" cy="162" rx="6.2" ry="4.4" transform="rotate(-18 920 162)" class="staff-ghost-note" />
-        <line x1="925.5" y1="160" x2="925.5" y2="132" class="staff-ghost-stem" />
-        <ellipse cx="1148" cy="156.5" rx="6.5" ry="4.6" transform="rotate(-18 1148 156.5)" class="staff-ghost-note-open" />
-        <line x1="1153.5" y1="154.5" x2="1153.5" y2="126" class="staff-ghost-stem" />
-      </g>
-
-      <!-- Active Illuminated Struck Note on Upper Treble Staff (x = 172) -->
-      <g id="active-staff-note" class="active-staff-note-group" transform="translate(172, 105)">
-        <circle cx="0" cy="0" r="20" class="active-staff-halo" />
-        <line x1="-13" y1="0" x2="13" y2="0" class="active-staff-ledger" id="active-staff-ledger" />
-        <ellipse cx="0" cy="0" rx="7.6" ry="5.4" transform="rotate(-18)" class="active-staff-head" />
-        <line x1="6.7" y1="-2" x2="6.7" y2="-36" class="active-staff-stem" />
-      </g>
-    </svg>
-
-    <!-- SYSTEM 2: Middle Grand Staff (Frames Left & Right Sides of Music Stand on Wide Screens) -->
-    <svg class="sheet-system sheet-system-mid" viewBox="0 0 1240 164" preserveAspectRatio="xMidYMid meet">
-      <path
-        d="M 42 20 C 25 30, 31 72, 16 87 C 31 102, 25 144, 42 154 C 31 141, 36 102, 23 87 C 36 72, 31 33, 42 20 Z"
-        class="staff-glyph"
-      />
-      <line x1="48" y1="20" x2="48" y2="154" class="staff-barline" />
-      <g>
-        <line x1="48" y1="20" x2="1216" y2="20" class="staff-line" />
-        <line x1="48" y1="31" x2="1216" y2="31" class="staff-line" />
-        <line x1="48" y1="42" x2="1216" y2="42" class="staff-line" />
-        <line x1="48" y1="53" x2="1216" y2="53" class="staff-line" />
-        <line x1="48" y1="64" x2="1216" y2="64" class="staff-line" />
-      </g>
-      <g>
-        <line x1="48" y1="110" x2="1216" y2="110" class="staff-line" />
-        <line x1="48" y1="121" x2="1216" y2="121" class="staff-line" />
-        <line x1="48" y1="132" x2="1216" y2="132" class="staff-line" />
-        <line x1="48" y1="143" x2="1216" y2="143" class="staff-line" />
-        <line x1="48" y1="154" x2="1216" y2="154" class="staff-line" />
-      </g>
-      <line x1="1216" y1="20" x2="1216" y2="154" class="staff-barline" />
-      <g transform="translate(55, 0) scale(0.84)">
-        <path
-          d="M 24 96 C 24 104, 14 106, 12 99 C 10 93, 18 89, 21 94 C 17 95, 16 100, 20 100 C 22 100, 22 96, 22 91 L 22 14 C 22 4, 32 2, 35 12 C 38 22, 26 35, 14 48 C 4 59, 4 76, 19 81 C 33 85, 42 74, 40 62 C 38 50, 25 46, 18 55 C 13 61, 16 70, 24 72 C 20 73, 12 67, 14 57 C 17 44, 36 42, 43 56 C 48 68, 40 86, 22 85 L 24 96 Z"
-          class="staff-glyph"
-        />
-      </g>
-      <g transform="translate(57, 107) scale(0.82)">
-        <path
-          d="M 12 18 C 12 10, 20 5, 29 7 C 39 9, 43 20, 38 31 C 33 43, 20 52, 9 57 C 18 50, 29 41, 33 29 C 36 19, 32 11, 25 11 C 19 11, 17 15, 20 17 C 23 19, 22 24, 17 24 C 13 24, 12 21, 12 18 Z"
-          class="staff-glyph"
-        />
-        <circle cx="47" cy="12" r="2.6" class="staff-glyph" />
-        <circle cx="47" cy="24" r="2.6" class="staff-glyph" />
-      </g>
-      <ellipse cx="148" cy="47.5" rx="6.3" ry="4.5" transform="rotate(-18 148 47.5)" class="staff-ghost-note" />
-      <line x1="153.5" y1="45.5" x2="153.5" y2="16" class="staff-ghost-stem" />
-      <ellipse cx="1115" cy="42" rx="6.3" ry="4.5" transform="rotate(-18 1115 42)" class="staff-ghost-note" />
-      <line x1="1120.5" y1="40" x2="1120.5" y2="11" class="staff-ghost-stem" />
-      <ellipse cx="1168" cy="47.5" rx="6.3" ry="4.5" transform="rotate(-18 1168 47.5)" class="staff-ghost-note" />
-      <line x1="1173.5" y1="45.5" x2="1173.5" y2="16" class="staff-ghost-stem" />
-      <line x1="1120.5" y1="11" x2="1173.5" y2="16" class="staff-beam" />
-    </svg>
-
-    <!-- SYSTEM 3: Pinned Near Bottom of Stage (Unobstructed Below Music Stand Ledge) -->
-    <svg class="sheet-system sheet-system-bottom" viewBox="0 0 1240 176" preserveAspectRatio="xMidYMax meet">
-      <path
-        d="M 42 22 C 25 32, 31 74, 16 89 C 31 104, 25 146, 42 156 C 31 143, 36 104, 23 89 C 36 74, 31 35, 42 22 Z"
-        class="staff-glyph"
-      />
-      <line x1="48" y1="22" x2="48" y2="156" class="staff-barline" />
-
-      <!-- Lower Treble Staff (y = 22, 33, 44, 55, 66) -->
-      <g>
-        <line x1="48" y1="22" x2="1216" y2="22" class="staff-line" />
-        <line x1="48" y1="33" x2="1216" y2="33" class="staff-line" />
-        <line x1="48" y1="44" x2="1216" y2="44" class="staff-line" />
-        <line x1="48" y1="55" x2="1216" y2="55" class="staff-line" />
-        <line x1="48" y1="66" x2="1216" y2="66" class="staff-line" />
-      </g>
-
-      <!-- Lower Bass Staff (y = 112, 123, 134, 145, 156) -->
-      <g>
-        <line x1="48" y1="112" x2="1216" y2="112" class="staff-line" />
-        <line x1="48" y1="123" x2="1216" y2="123" class="staff-line" />
-        <line x1="48" y1="134" x2="1216" y2="134" class="staff-line" />
-        <line x1="48" y1="145" x2="1216" y2="145" class="staff-line" />
-        <line x1="48" y1="156" x2="1216" y2="156" class="staff-line" />
-      </g>
-
-      <!-- Lower Measure Barlines & Final Double Bar -->
-      <line x1="425" y1="22" x2="425" y2="156" class="staff-barline" />
-      <line x1="825" y1="22" x2="825" y2="156" class="staff-barline" />
-      <line x1="1209" y1="22" x2="1209" y2="156" class="staff-barline" />
-      <line x1="1216" y1="22" x2="1216" y2="156" class="staff-double-bar" />
-
-      <!-- Lower Treble & Bass Clefs -->
-      <g transform="translate(55, 2) scale(0.84)">
-        <path
-          d="M 24 96 C 24 104, 14 106, 12 99 C 10 93, 18 89, 21 94 C 17 95, 16 100, 20 100 C 22 100, 22 96, 22 91 L 22 14 C 22 4, 32 2, 35 12 C 38 22, 26 35, 14 48 C 4 59, 4 76, 19 81 C 33 85, 42 74, 40 62 C 38 50, 25 46, 18 55 C 13 61, 16 70, 24 72 C 20 73, 12 67, 14 57 C 17 44, 36 42, 43 56 C 48 68, 40 86, 22 85 L 24 96 Z"
-          class="staff-glyph"
-        />
-      </g>
-      <g transform="translate(57, 109) scale(0.82)">
-        <path
-          d="M 12 18 C 12 10, 20 5, 29 7 C 39 9, 43 20, 38 31 C 33 43, 20 52, 9 57 C 18 50, 29 41, 33 29 C 36 19, 32 11, 25 11 C 19 11, 17 15, 20 17 C 23 19, 22 24, 17 24 C 13 24, 12 21, 12 18 Z"
-          class="staff-glyph"
-        />
-        <circle cx="47" cy="12" r="2.6" class="staff-glyph" />
-        <circle cx="47" cy="24" r="2.6" class="staff-glyph" />
-      </g>
-
-      <path d="M 156 48 C 335 12, 740 14, 1145 48" class="staff-slur" />
-      <path d="M 156 144 C 410 174, 860 172, 1145 134" class="staff-slur" />
-
-      <g class="staff-passage">
-        <ellipse cx="164" cy="49.5" rx="6.3" ry="4.5" transform="rotate(-18 164 49.5)" class="staff-ghost-note" />
-        <line x1="169.5" y1="47.5" x2="169.5" y2="18" class="staff-ghost-stem" />
-        <ellipse cx="252" cy="38.5" rx="6.3" ry="4.5" transform="rotate(-18 252 38.5)" class="staff-ghost-note" />
-        <line x1="257.5" y1="36.5" x2="257.5" y2="9" class="staff-ghost-stem" />
-        <line x1="169.5" y1="18" x2="257.5" y2="9" class="staff-beam" />
-
-        <ellipse cx="495" cy="134" rx="6.3" ry="4.5" transform="rotate(-18 495 134)" class="staff-ghost-note" />
-        <line x1="500.5" y1="132" x2="500.5" y2="103" class="staff-ghost-stem" />
-        <ellipse cx="730" cy="128.5" rx="6.3" ry="4.5" transform="rotate(-18 730 128.5)" class="staff-ghost-note" />
-        <line x1="735.5" y1="126.5" x2="735.5" y2="98" class="staff-ghost-stem" />
-
-        <ellipse cx="935" cy="44" rx="6.3" ry="4.5" transform="rotate(-18 935 44)" class="staff-ghost-note" />
-        <line x1="940.5" y1="42" x2="940.5" y2="13" class="staff-ghost-stem" />
-        <ellipse cx="1028" cy="49.5" rx="6.3" ry="4.5" transform="rotate(-18 1028 49.5)" class="staff-ghost-note" />
-        <line x1="1033.5" y1="47.5" x2="1033.5" y2="18" class="staff-ghost-stem" />
-        <line x1="940.5" y1="13" x2="1033.5" y2="18" class="staff-beam" />
-
-        <ellipse cx="1138" cy="55" rx="7.0" ry="4.9" class="staff-ghost-note-open" />
-        <ellipse cx="1138" cy="134" rx="7.0" ry="4.9" class="staff-ghost-note-open" />
-        <text x="154" y="94" class="staff-dynamic-mark">dolce</text>
-      </g>
-    </svg>
+    <svg class="sheet-system sheet-system-top" viewBox="0 0 1240 198" preserveAspectRatio="xMidYMin meet"></svg>
+    <svg class="sheet-system sheet-system-mid" viewBox="0 0 1240 164" preserveAspectRatio="xMidYMid meet"></svg>
+    <svg class="sheet-system sheet-system-bottom" viewBox="0 0 1240 176" preserveAspectRatio="xMidYMax meet"></svg>
   </div>
 
   <!-- Top Console (Brand Mark Appears Only When Dived In to Avoid Redundancy on Landing Stage) -->
   <header class="top-bar">
     <div class="container top-bar-inner">
-      <a href="#top" class="brand-mark" id="brand-home-link">
+      <a href="./" class="brand-mark" id="brand-home-link" aria-label="Tony Chen, back to the piano">
         <span class="brand-name">Tony Chen</span>
         <span class="brand-sub">Toronto</span>
       </a>
@@ -299,6 +84,7 @@
           class="ctrl-btn"
           id="btn-theme"
           aria-pressed="false"
+          aria-label="Theme: Night. Switch to Ivory"
           title="Switch Night and Ivory sheet-music lighting"
         >
           <span id="theme-label">Night</span>
@@ -309,6 +95,7 @@
           class="ctrl-btn"
           id="btn-mute"
           aria-pressed="true"
+          aria-label="Sound"
           title="Toggle piano audio"
         >
           <span id="mute-label">Sound On</span>
@@ -322,7 +109,18 @@
       <!-- Landing Piano Stage -->
       <div class="piano-home-stage" id="piano-home-stage">
         <div class="stage-intro">
-          <h1>Tony Chen</h1>
+          <!-- Each letter of the name is its own ivory key -->
+          <h1 class="name-tiles" aria-label="Tony Chen">
+            <span class="name-tile" aria-hidden="true">T</span>
+            <span class="name-tile" aria-hidden="true">O</span>
+            <span class="name-tile" aria-hidden="true">N</span>
+            <span class="name-tile" aria-hidden="true">Y</span>
+            <span class="name-tile-gap" aria-hidden="true"></span>
+            <span class="name-tile" aria-hidden="true">C</span>
+            <span class="name-tile" aria-hidden="true">H</span>
+            <span class="name-tile" aria-hidden="true">E</span>
+            <span class="name-tile" aria-hidden="true">N</span>
+          </h1>
           <p>Senior Software Engineer &amp; Pianist in Toronto. Press a labeled key to dive into a note.</p>
         </div>
 
@@ -352,6 +150,7 @@
                 class="piano-key white-key"
                 id="key-C4"
                 data-note="C4"
+                aria-label="C, opens Overture"
                 data-display="C"
                 data-section="overture"
                 data-key="a"
@@ -366,6 +165,7 @@
                 class="piano-key white-key"
                 id="key-D4"
                 data-note="D4"
+                aria-label="D, opens Stage"
                 data-display="D"
                 data-section="stage"
                 data-key="s"
@@ -380,6 +180,7 @@
                 class="piano-key white-key"
                 id="key-E4"
                 data-note="E4"
+                aria-label="E, opens Repertoire"
                 data-display="E"
                 data-section="repertoire"
                 data-key="d"
@@ -394,6 +195,7 @@
                 class="piano-key white-key"
                 id="key-F4"
                 data-note="F4"
+                aria-label="F, opens Etudes"
                 data-display="F"
                 data-section="etudes"
                 data-key="f"
@@ -408,6 +210,7 @@
                 class="piano-key white-key"
                 id="key-G4"
                 data-note="G4"
+                aria-label="G, opens Roots"
                 data-display="G"
                 data-section="roots"
                 data-key="g"
@@ -422,6 +225,7 @@
                 class="piano-key white-key"
                 id="key-A4"
                 data-note="A4"
+                aria-label="A, opens Encore"
                 data-display="A"
                 data-section="encore"
                 data-key="h"
@@ -436,11 +240,13 @@
                 class="piano-key white-key"
                 id="key-B4"
                 data-note="B4"
+                aria-label="B, opens Rehearsal"
+                data-section="rehearsal"
                 data-display="B"
                 data-key="j"
               >
                 <span class="key-shortcut">J</span>
-                <span class="key-section-label">&nbsp;</span>
+                <span class="key-section-label">Rehearsal</span>
                 <span class="key-note-name">B</span>
               </button>
 
@@ -449,11 +255,13 @@
                 class="piano-key white-key"
                 id="key-C5"
                 data-note="C5"
+                aria-label="C, opens Coda"
+                data-section="coda"
                 data-display="C"
                 data-key="k"
               >
                 <span class="key-shortcut">K</span>
-                <span class="key-section-label">&nbsp;</span>
+                <span class="key-section-label">Coda</span>
                 <span class="key-note-name">C</span>
               </button>
             </div>
@@ -465,6 +273,7 @@
                 class="piano-key black-key"
                 id="key-Cs4"
                 data-note="C#4"
+                aria-label="C sharp"
                 data-display="C#"
                 data-key="w"
               >
@@ -477,6 +286,7 @@
                 class="piano-key black-key"
                 id="key-Ds4"
                 data-note="D#4"
+                aria-label="E flat"
                 data-display="Eb"
                 data-key="e"
               >
@@ -489,6 +299,7 @@
                 class="piano-key black-key"
                 id="key-Fs4"
                 data-note="F#4"
+                aria-label="F sharp"
                 data-display="F#"
                 data-key="t"
               >
@@ -501,6 +312,7 @@
                 class="piano-key black-key"
                 id="key-Gs4"
                 data-note="G#4"
+                aria-label="A flat"
                 data-display="Ab"
                 data-key="y"
               >
@@ -513,6 +325,7 @@
                 class="piano-key black-key"
                 id="key-As4"
                 data-note="A#4"
+                aria-label="B flat"
                 data-display="Bb"
                 data-key="u"
               >
@@ -532,11 +345,11 @@
               <button type="button" class="song-btn" id="song-flymoon" data-song="flymoon">
                 <span>&#9835; Fly Me to the Moon</span>
               </button>
-              <button type="button" class="song-btn" id="song-talkingmoon" data-song="talkingmoon">
-                <span>&#9835; Talking to the Moon</span>
+              <button type="button" class="song-btn" id="song-justtheway" data-song="justtheway">
+                <span>&#9835; Just the Way You Are</span>
               </button>
             </div>
-            <p class="console-hint">
+            <p class="console-hint kbd-only">
               Play on keyboard: <strong>A W S E D F T G Y H U J K</strong>
             </p>
           </div>
@@ -544,7 +357,7 @@
       </div>
 
       <!-- Note Dive Room: Concert Music Stand Top Over Engraved Sheet-Music Score -->
-      <section class="dive-overlay" id="dive-overlay" aria-label="Note Detail Room">
+      <section class="dive-overlay" id="dive-overlay" aria-labelledby="dive-note-pill">
         <div class="music-stand">
           <div class="music-stand-desk">
             <div class="music-stand-clips" aria-hidden="true">
@@ -553,20 +366,25 @@
               <span class="stand-clip"></span>
             </div>
 
-            <div class="dive-card">
+            <div class="dive-card" id="dive-card" tabindex="-1">
               <div class="dive-header">
                 <button type="button" class="btn-back-piano" id="btn-exit-dive">
-                  <span>&#8592; Back to Piano (Esc)</span>
+                  <span>&#8592; Back to Piano <span class="kbd-only">(Esc)</span></span>
                 </button>
-                <span class="dive-note-pill" id="dive-note-pill">C · Overture</span>
+                <div class="dive-header-side">
+                  <button type="button" class="score-play" id="score-play" aria-pressed="false">
+                    <span>&#9654; Play the score</span>
+                  </button>
+                  <!-- Read out by screen readers; sighted visitors see the section on the tabs below -->
+                  <h2 class="sr-only" id="dive-note-pill">C · Overture</h2>
+                </div>
               </div>
 
               <div class="dive-body" id="dive-body">
                 <!-- C: Overture -->
                 <article class="note-panel panel-split" data-panel="overture">
                   <div>
-                    <p class="panel-kicker">Note C · Overture</p>
-                    <h2 class="panel-heading">Hey, I'm Tony.</h2>
+                    <h3 class="panel-heading">Hey, I'm Tony.</h3>
                     <p class="panel-text">
                       Senior Software Engineer in Toronto and M.S. Computer Science student at Georgia Tech. Outside of work, I spend most of my free time at the piano.
                     </p>
@@ -589,7 +407,6 @@
 
                 <!-- D: Stage & Screen -->
                 <article class="note-panel" data-panel="stage" hidden>
-                  <p class="panel-kicker" style="margin-bottom: 0.65rem;">Note D · Stage &amp; Screen</p>
                   <div class="mini-stage-grid">
                     <div class="mini-stage-card">
                       <div class="mini-stage-thumb">
@@ -600,7 +417,7 @@
                         />
                       </div>
                       <div class="mini-stage-info">
-                        <h4>Cast on <em>Doc</em> (Season 3)</h4>
+                        <h3>Cast on <em>Doc</em> (Season 3)</h3>
                         <p>Featured on screen as a gala pianist in Season 3 (Ep. 9) of the TV drama <em>Doc</em>.</p>
                         <div class="stage-card-actions">
                           <button type="button" class="btn-brass" data-play-doc="UmP8oyt6SbY">&#9654; Watch Clip</button>
@@ -617,7 +434,7 @@
                         />
                       </div>
                       <div class="mini-stage-info">
-                        <h4>The Bow and Key</h4>
+                        <h3>The Bow and Key</h3>
                         <p>My YouTube channel featuring piano covers, duets, and performances.</p>
                         <div class="stage-card-actions">
                           <a href="https://www.youtube.com/@thebowandkey" target="_blank" rel="noopener noreferrer" class="btn-brass">@thebowandkey &#8599;</a>
@@ -628,10 +445,9 @@
                 </article>
 
                 <!-- E: Repertoire -->
-                <article class="note-panel panel-split" data-panel="repertoire" hidden>
+                <article class="note-panel panel-split panel-split-roles" data-panel="repertoire" hidden>
                   <div>
-                    <p class="panel-kicker">Note E · Repertoire</p>
-                    <h2 class="panel-heading">PointClickCare</h2>
+                    <h3 class="panel-heading">PointClickCare</h3>
                     <p class="panel-text">
                       Senior Software Engineer building core backend services, high-volume clinical APIs, and AI code-migration workflows. Full technical details live on my resume.
                     </p>
@@ -659,7 +475,6 @@
 
                 <!-- F: Etudes -->
                 <article class="note-panel" data-panel="etudes" hidden>
-                  <p class="panel-kicker" style="margin-bottom: 0.65rem;">Note F · Etudes</p>
                   <div class="mini-builds-grid">
                     <a href="https://finalyze-ai-olive.vercel.app/" target="_blank" rel="noopener noreferrer" class="mini-build-link">
                       <div class="mini-build-top">
@@ -700,7 +515,7 @@
                     </div>
                   </div>
                   <div class="stack-quip-box">
-                    <p class="panel-kicker" style="margin-bottom: 0.5rem;">Note G · Core Stack</p>
+                    <p class="stack-label">Core Stack</p>
                     <div class="chip-cloud">
                       <button type="button" class="tone-chip tone-chip-featured" data-chip-chord="claude">
                         <span>&#9835; Claude</span>
@@ -713,13 +528,12 @@
                 <!-- A: Encore -->
                 <article class="note-panel panel-split" data-panel="encore" hidden>
                   <div>
-                    <p class="panel-kicker">Note A · Encore</p>
-                    <h2 class="panel-heading">Let's connect.</h2>
+                    <h3 class="panel-heading">Let's connect.</h3>
                     <p class="panel-text">
                       Reach out anytime about software engineering, piano, or creative collaborations.
                     </p>
                   </div>
-                  <div class="panel-actions" style="margin-top:0;">
+                  <div class="panel-actions panel-actions-flush">
                     <button type="button" class="btn-brass" data-copy-email="tony.chen.swe@gmail.com">
                       <span>Copy Email</span>
                     </button>
@@ -729,14 +543,63 @@
                     <a href="assets/Tony_Chen_Resume.pdf" target="_blank" rel="noopener noreferrer" class="btn-outline">Resume PDF &#8599;</a>
                   </div>
                 </article>
+
+                <!-- B: Rehearsal (what is on the stand now; filled from data/setlist.json) -->
+                <article class="note-panel panel-split" data-panel="rehearsal" hidden>
+                  <div>
+                    <h3 class="panel-heading">In rehearsal.</h3>
+                    <p class="panel-text">
+                      What's on my music stand right now, from the first read-through to performance ready.
+                    </p>
+                  </div>
+                  <ul class="setlist" id="practice-list" aria-label="Pieces in rehearsal">
+                    <li class="setlist-empty">The stand is empty for now. Check back soon.</li>
+                  </ul>
+                </article>
+
+                <!-- C: Coda (song requests; only approved ones from data/setlist.json are ever shown) -->
+                <article class="note-panel panel-split panel-split-top" data-panel="coda" hidden>
+                  <div>
+                    <h3 class="panel-heading">The coda is yours.</h3>
+                    <p class="panel-text">
+                      Name a song you'd like to hear me play. Requests join the program once I've approved them.
+                    </p>
+                    <form class="request-form" id="request-form" novalidate>
+                      <label class="field">
+                        <span class="field-label">Song</span>
+                        <input type="text" name="song" maxlength="80" required autocomplete="off" />
+                      </label>
+                      <label class="field">
+                        <span class="field-label">Artist</span>
+                        <input type="text" name="artist" maxlength="60" autocomplete="off" />
+                      </label>
+                      <label class="field">
+                        <span class="field-label">Your name</span>
+                        <input type="text" name="from" maxlength="40" autocomplete="name" placeholder="Optional" />
+                      </label>
+                      <!-- Left empty by people, filled in by bots -->
+                      <input type="text" name="confirm_request" class="field-trap" tabindex="-1" autocomplete="off" aria-hidden="true" />
+                      <div class="request-actions">
+                        <button type="submit" class="btn-brass">Send request</button>
+                        <p class="request-status" id="request-status" role="status" aria-live="polite"></p>
+                      </div>
+                    </form>
+                  </div>
+                  <div>
+                    <p class="stack-label">The program <span class="setlist-count" id="request-count"></span></p>
+                    <ul class="setlist" id="request-list" aria-label="Approved song requests">
+                      <li class="setlist-empty">No requests yet. Yours could open the program.</li>
+                    </ul>
+                  </div>
+                </article>
               </div>
             </div>
           </div>
 
           <!-- Music Stand Tactile Sheet-Rest Ledge (Holds the Section Note Tabs) -->
           <div class="music-stand-ledge">
-            <div class="note-tabs" aria-label="Jump to another note">
-              <button type="button" class="note-tab is-active" data-open-section="overture" data-tab-note="C4">
+            <nav class="note-tabs" aria-label="Sections">
+              <button type="button" class="note-tab is-active" aria-current="true" data-open-section="overture" data-tab-note="C4">
                 <span class="note-tab-letter">C</span><span>Overture</span>
               </button>
               <button type="button" class="note-tab" data-open-section="stage" data-tab-note="D4">
@@ -754,7 +617,13 @@
               <button type="button" class="note-tab" data-open-section="encore" data-tab-note="A4">
                 <span class="note-tab-letter">A</span><span>Encore</span>
               </button>
-            </div>
+              <button type="button" class="note-tab" data-open-section="rehearsal" data-tab-note="B4">
+                <span class="note-tab-letter">B</span><span>Rehearsal</span>
+              </button>
+              <button type="button" class="note-tab" data-open-section="coda" data-tab-note="C5">
+                <span class="note-tab-letter">C</span><span>Coda</span>
+              </button>
+            </nav>
           </div>
 
           <!-- Full-Length Telescoping Concert Music Stand Post -->
@@ -770,6 +639,14 @@
       </section>
     </div>
   </main>
+
+  <!-- The Doc clip plays here, over the page -->
+  <div class="clip-stage" id="clip-stage" role="dialog" aria-modal="true" aria-label="Doc Season 3 clip" hidden>
+    <div class="clip-frame">
+      <button type="button" class="clip-close" id="clip-close">&#10005; Close clip</button>
+      <div class="clip-screen" id="clip-screen"></div>
+    </div>
+  </div>
 
   <script src="js/app.js"></script>
 </body>

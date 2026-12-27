@@ -1,0 +1,4 @@
+# Local tooling and scratch files
+.claude/
+_og_capture.html
+__pycache__/

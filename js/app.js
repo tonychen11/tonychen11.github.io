@@ -64,6 +64,25 @@
       this.noiseBuffer = this.createHammerNoiseBuffer();
     }
 
+    // After the tab has been in the background the browser puts the audio engine to sleep, and the
+    // first note then waits for it to wake. Call this as soon as the visitor is back (tab shown,
+    // window focused, pointer pressed) so it is already awake by the time a key is struck.
+    wake() {
+      if (!this.ctx) return;
+      if (this.ctx.state !== 'running') {
+        this.ctx.resume().catch(() => {});
+      }
+      // A moment of silence reopens the sound output without anything being heard
+      try {
+        const blip = this.ctx.createBufferSource();
+        blip.buffer = this.ctx.createBuffer(1, Math.max(1, Math.floor(this.ctx.sampleRate * 0.05)), this.ctx.sampleRate);
+        blip.connect(this.ctx.destination);
+        blip.start();
+      } catch (_) {
+        // Nothing to do: the next note wakes it the slow way, as before
+      }
+    }
+
     get isSustaining() {
       return this.sustain || this.momentaryPedal;
     }
@@ -177,7 +196,7 @@
 
       const holdDur = isLegato ? Math.max(0.18, options.holdSec || 0.38) : 0;
       const decayTime = isLegato
-        ? holdDur + (this.isSustaining ? (holdDur >= 1.1 ? 1.55 : 0.72) : 0.34)
+        ? holdDur + (this.isSustaining ? (options.releaseSec || (holdDur >= 1.1 ? 1.55 : 0.72)) : 0.34)
         : (this.isSustaining ? 3.15 : 1.05);
 
       // Smooth dynamic low-pass filter for warm singing cantabile tone
@@ -201,7 +220,7 @@
       if (isLegato) {
         // Rounded cantabile finger-legato bloom & overlapping release so solo eighth/sixteenth melodies never sound choppy
         const sustainPoint = t0 + Math.max(0.06, holdDur * 0.88);
-        voiceGain.gain.linearRampToValueAtTime(amp, t0 + 0.022);
+        voiceGain.gain.linearRampToValueAtTime(amp, t0 + (options.attackSec || 0.022));
         voiceGain.gain.exponentialRampToValueAtTime(amp * 0.80, sustainPoint);
         voiceGain.gain.exponentialRampToValueAtTime(0.0001, t0 + decayTime);
       } else {
@@ -400,14 +419,48 @@
   /* ------------------------------------------------------------------------
      4. Three Favorite Pieces: Pure Right-Hand Legato Melodies (Verified Notes)
      ------------------------------------------------------------------------ */
+  /* Mia & Sebastian's Theme: timing shared by both hands.
+     The theme is played freely, not in strict time. These gaps follow a pianist's recorded
+     performance of the theme (note timings read from a MIDI file), whose overall pace matches the
+     soundtrack: about 18 seconds for the eight bars. Each run lingers on its first eighth, moves
+     ahead through the middle, and broadens into the long note, which is held about a third longer
+     than the bar before it. Beats are eighth notes; a two-bar unit is twelve of them. */
+  const MIA_EIGHTH = 60 / 76 / 2;                              // an eighth at the printed tempo, used for the ending
+  const MIA_RUN_SEC = [0.40, 0.35, 0.33, 0.32, 0.31, 0.43];    // gap after each of the six eighths in a run
+  const MIA_HELD_SEC = 2.72;                                   // the dotted-half bar that follows
+  const miaBeatStart = [0];
+  for (let b = 0; b < 36; b++) {
+    miaBeatStart.push(miaBeatStart[b] + (b % 12 < 6 ? MIA_RUN_SEC[b % 12] : MIA_HELD_SEC / 6));
+  }
+  // The last phrase (beat 36 on) keeps its own written-out slowdown
+  const miaSecAt = (beat) => (beat < 36 ? miaBeatStart[Math.round(beat)] : miaBeatStart[36] + (beat - 36) * MIA_EIGHTH);
+
+  function buildLaLaLandLeft() {
+    // A soft waltz: the bass note on beat 1, a chord tone or two on beats 2 and 3.
+    // Amaj7, Bm7, E7, Amaj7, twice. Beats are eighths, so a bar's three beats fall on 0, 2 and 4.
+    const bar = (start, bass, two, three) => [[start, bass, 5.6, 0.34], [start + 2, two, 2, 0.23], [start + 4, three, 2, 0.23]];
+    return leftHand([
+      ...bar(0, 'A2', 'G#3', 'G#3'),
+      ...bar(6, 'B2', 'F#3 A3', 'B3'),
+      ...bar(12, 'E3', 'B3 D4', 'B3 D4'),
+      ...bar(18, 'A2', 'G#3', 'F#3'),
+      ...bar(24, 'A2', 'G#3', 'G#3'),
+      ...bar(30, 'B2', 'F#3 A3', 'B3'),
+      // The last two bars follow the melody as it slows
+      [36, 'E3', 6.5, 0.32], [38.22, 'B3 D4', 2.4, 0.21], [40.78, 'B3 D4', 2.8, 0.20],
+      [43.98, 'A2', 6, 0.28], [45.4, 'G#3', 4.5, 0.18]
+    ], MIA_EIGHTH, miaSecAt);
+  }
+
   function buildLaLaLand() {
-    // Mia & Sebastian's Theme (Justin Hurwitz, Key of A Major, 3/4 flowing waltz, legato cantabile)
+    // Mia & Sebastian's Theme (Justin Hurwitz, Key of A Major, 3/4, legato cantabile)
     // Exact 8-bar melody:
     // Bars 1-2: C# F# G# A G# F# | D (dotted half, full 3 beats)
     // Bars 3-4: D  F# G# A G# F# | C# (dotted half, full 3 beats)
     // Bars 5-6: C# F# G# A G# F# | D (dotted half, full 3 beats)
     // Bars 7-8: B  A  G# A G# F# | C# (ritardando & gentle fade-off)
-    const e = 0.285; // 1 eighth note in seconds (~105 BPM flowing solo waltz)
+    // The ending's holds were voiced at an older, faster eighth (0.285 s) and stretch with the tempo
+    const holdScale = MIA_EIGHTH / 0.285;
     const raw = [
       // Bar 1
       { note: 'C#4', beat: 0,  vel: 0.66, hold: 0.31 },
@@ -448,7 +501,18 @@
       { note: 'F#4', beat: 42.26, vel: 0.45, hold: 0.52 },
       { note: 'C#4', beat: 43.98, vel: 0.34, hold: 1.75 }
     ];
-    return raw.map((s) => ({ note: s.note, sec: s.beat * e, vel: s.vel, holdSec: s.hold, legato: true }));
+    // Pedalled legato: each eighth is held well into the next one, every note starts with a softer
+    // touch and rings on after release, so the line sings instead of stepping. Notes and timing are untouched.
+    // Rubato comes from miaSecAt (below the songs): the run notes are held half as long again as
+    // the gap to the next one, so they overlap; the long notes last their whole bar.
+    return raw.map((s) => {
+      const inRubato = s.beat < 36;
+      const spot = s.beat % 12;
+      const holdSec = inRubato
+        ? (spot < 6 ? MIA_RUN_SEC[spot] * 1.5 : MIA_HELD_SEC)
+        : s.hold * holdScale * (s.hold < 0.6 ? 1.45 : 1.05);
+      return { note: s.note, sec: miaSecAt(s.beat), vel: s.vel, holdSec, legato: true, attackSec: 0.04, releaseSec: 1.6 };
+    });
   }
 
   function buildFlyMeToTheMoon() {
@@ -507,128 +571,1004 @@
     return raw.map((s) => ({ note: s.note, sec: s.beat * q, vel: s.vel, holdSec: s.hold }));
   }
 
-  function buildTalkingToTheMoon() {
-    // Bruno Mars - Talking to the Moon (Original Key: C# Minor / E Major, Moderately ~75 BPM, Hal Leonard score)
-    // Exact 4/4 chorus beat positions (Beat 0.00 = Pre-chorus final bar Beat 3 pickup; Beat 2.00 = Chorus Bar 1 Beat 1)
-    const q = 0.80; // 1 quarter beat in seconds (~75 BPM studio tempo)
+  function buildJustTheWayYouAre() {
+    // Bruno Mars - Just the Way You Are (original key F major, 4/4, 109 BPM)
+    // First half of the chorus, "When I see your face" through "just the way you are".
+    // Everything sits on an eighth-note grid, and nearly every phrase lands on the "and" of 4
+    // and ties over the barline. Beats count from the first note; dur is in beats.
+    const q = 60 / 109; // one quarter-note beat in seconds
     const raw = [
-      // Pre-chorus Bar Beats 3-4 (4 eighth notes): "talk - ing to the"
-      { note: 'C#4', beat: 0.00,  vel: 0.64, hold: 0.38 },
-      { note: 'D#4', beat: 0.50,  vel: 0.67, hold: 0.38 },
-      { note: 'E4',  beat: 1.00,  vel: 0.70, hold: 0.38 },
-      { note: 'C#4', beat: 1.50,  vel: 0.66, hold: 0.38 },
+      // "When I see your face"
+      { note: 'C4',  beat: 0.0,  dur: 0.5, vel: 0.62 },
+      { note: 'C4',  beat: 0.5,  dur: 0.5, vel: 0.64 },
+      { note: 'F4',  beat: 1.0,  dur: 0.5, vel: 0.70 },
+      { note: 'G4',  beat: 1.5,  dur: 1.0, vel: 0.74 },
+      { note: 'A4',  beat: 2.5,  dur: 2.0, vel: 0.80 },
 
-      // Chorus Bar 1 (A -> B) & Bar 2 Beats 1-2 (C#m): "moo - oo - oon" (half, dotted-quarter, eighth+half)
-      { note: 'B4',  beat: 2.00,  vel: 0.82, hold: 1.56 },
-      { note: 'A4',  beat: 4.00,  vel: 0.76, hold: 1.16 },
-      { note: 'G#4', beat: 5.50,  vel: 0.77, hold: 1.92 },
+      // "There's not a thing that I would change"
+      { note: 'C4',  beat: 8.5,  dur: 0.5, vel: 0.62 },
+      { note: 'F4',  beat: 9.0,  dur: 0.5, vel: 0.69 },
+      { note: 'G4',  beat: 9.5,  dur: 1.0, vel: 0.73 },
+      { note: 'A4',  beat: 10.5, dur: 1.0, vel: 0.78 },
+      { note: 'G4',  beat: 11.5, dur: 1.0, vel: 0.73 },
+      { note: 'F4',  beat: 12.5, dur: 1.0, vel: 0.70 },
+      { note: 'G4',  beat: 13.5, dur: 1.0, vel: 0.72 },
+      { note: 'F4',  beat: 14.5, dur: 2.0, vel: 0.74 },
 
-      // Chorus Bar 2 Beats 3-4 (16th, 16th, 8th, 8th, 8th): "try - ing to get to"
-      { note: 'C#4', beat: 8.00,  vel: 0.63, hold: 0.19 },
-      { note: 'D#4', beat: 8.25,  vel: 0.66, hold: 0.19 },
-      { note: 'E4',  beat: 8.50,  vel: 0.70, hold: 0.38 },
-      { note: 'E4',  beat: 9.00,  vel: 0.71, hold: 0.38 },
-      { note: 'C#4', beat: 9.50,  vel: 0.66, hold: 0.38 },
+      // "'Cause you're amazing"
+      { note: 'F4',  beat: 17.0, dur: 0.5, vel: 0.66 },
+      { note: 'F4',  beat: 17.5, dur: 0.5, vel: 0.68 },
+      { note: 'G4',  beat: 18.0, dur: 0.5, vel: 0.72 },
+      { note: 'A4',  beat: 18.5, dur: 0.5, vel: 0.79 },
+      { note: 'G4',  beat: 19.0, dur: 0.5, vel: 0.72 },
+      { note: 'G4',  beat: 19.5, dur: 2.0, vel: 0.74 },
 
-      // Chorus Bar 3 (A -> B) & Bar 4 Beats 1-2 (C#m): "you - oo - ou"
-      { note: 'B4',  beat: 10.00, vel: 0.81, hold: 1.56 },
-      { note: 'A4',  beat: 12.00, vel: 0.75, hold: 1.16 },
-      { note: 'G#4', beat: 13.50, vel: 0.76, hold: 1.92 },
-
-      // Chorus Bar 4 Beats 3.5-4.5 (after eighth rest on Beat 3): "in ho - pes_"
-      { note: 'G#4', beat: 16.50, vel: 0.68, hold: 0.38 },
-      { note: 'G#4', beat: 17.00, vel: 0.71, hold: 0.38 },
-      { note: 'A4',  beat: 17.50, vel: 0.76, hold: 0.58 },
-
-      // Chorus Bar 5 (A -> B): "_ you're o-on _ the oth - er si - ide" (followed by eighth rest at 21.50)
-      { note: 'G#4', beat: 18.25, vel: 0.70, hold: 0.19 },
-      { note: 'G#4', beat: 18.50, vel: 0.72, hold: 0.19 },
-      { note: 'A4',  beat: 18.75, vel: 0.77, hold: 0.38 },
-      { note: 'G#4', beat: 19.25, vel: 0.71, hold: 0.19 },
-      { note: 'G#4', beat: 19.50, vel: 0.72, hold: 0.19 },
-      { note: 'A4',  beat: 19.75, vel: 0.76, hold: 0.19 },
-      { note: 'G#4', beat: 20.00, vel: 0.74, hold: 0.38 },
-      { note: 'F#4', beat: 20.50, vel: 0.75, hold: 0.80 },
-
-      // Chorus Bar 6 (E -> B/D# -> C#m -> B): "talk - ing to _ me too - oo, Or am I a"
-      { note: 'G#4', beat: 22.00, vel: 0.70, hold: 0.19 },
-      { note: 'G#4', beat: 22.25, vel: 0.72, hold: 0.19 },
-      { note: 'B4',  beat: 22.50, vel: 0.79, hold: 0.78 },
-      { note: 'B4',  beat: 23.50, vel: 0.76, hold: 0.19 },
-      { note: 'C#5', beat: 23.75, vel: 0.84, hold: 0.38 },
-      { note: 'G#4', beat: 24.25, vel: 0.75, hold: 0.38 },
-      { note: 'G#4', beat: 24.75, vel: 0.69, hold: 0.19 },
-      { note: 'F#4', beat: 25.00, vel: 0.73, hold: 0.38 },
-      { note: 'F#4', beat: 25.50, vel: 0.69, hold: 0.19 },
-      { note: 'E4',  beat: 25.75, vel: 0.68, hold: 0.19 },
-
-      // Chorus Bar 7 (A): "foo - ool _ who sits a - lone_"
-      { note: 'E4',  beat: 26.00, vel: 0.74, hold: 0.38 },
-      { note: 'C#4', beat: 26.50, vel: 0.73, hold: 1.56 },
-      { note: 'E4',  beat: 28.75, vel: 0.67, hold: 0.19 },
-      { note: 'G#4', beat: 29.00, vel: 0.73, hold: 0.38 },
-      { note: 'E4',  beat: 29.50, vel: 0.68, hold: 0.19 },
-      { note: 'F#4', beat: 29.75, vel: 0.72, hold: 1.56 },
-
-      // Chorus Bars 8-9 (B -> C#m, with expressive ritardando & fade-off): "talk - ing to _ the moo - oon?"
-      { note: 'G#4', beat: 31.75, vel: 0.66, hold: 0.21 },
-      { note: 'F#4', beat: 32.02, vel: 0.61, hold: 0.40 },
-      { note: 'E4',  beat: 32.56, vel: 0.56, hold: 0.62 },
-      { note: 'D#4', beat: 33.36, vel: 0.49, hold: 0.24 },
-      { note: 'E4',  beat: 33.68, vel: 0.45, hold: 0.64 },
-      { note: 'C#4', beat: 34.48, vel: 0.35, hold: 1.85 }
+      // "Just the way you are" (gentle slowdown & fade-off; in strict time these fall on 22.5 to 26.5)
+      { note: 'Bb4', beat: 22.50, dur: 1.05, vel: 0.80 },
+      { note: 'A4',  beat: 23.56, dur: 1.10, vel: 0.72 },
+      { note: 'F4',  beat: 24.68, dur: 1.20, vel: 0.64 },
+      { note: 'G4',  beat: 25.90, dur: 1.35, vel: 0.56 },
+      { note: 'F4',  beat: 27.25, dur: 3.00, vel: 0.44 }
     ];
-    return raw.map((s) => ({ note: s.note, sec: s.beat * q, vel: s.vel, holdSec: s.hold, legato: true }));
+    return raw.map((s) => ({ note: s.note, sec: s.beat * q, vel: s.vel, holdSec: s.dur * q * 0.96, legato: true }));
+  }
+
+  /* Light left hands: heard, not shown (the on-screen octave has no keys that low).
+     Each entry is [beat, note names, length in beats, velocity], on the same beat grid as its melody. */
+  const SEMITONE = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+  const pitchFreq = (letter, alter, octave) => 440 * Math.pow(2, (12 * (octave + 1) + SEMITONE[letter] + alter - 69) / 12);
+
+  function noteFreq(name) {
+    const m = /^([A-Ga-g])(#|bb|b)?(-?\d)$/.exec(name);
+    if (!m) return 0;
+    return pitchFreq(m[1].toLowerCase(), m[2] === '#' ? 1 : m[2] === 'bb' ? -2 : m[2] === 'b' ? -1 : 0, Number(m[3]));
+  }
+
+  const leftHand = (rows, beatSec, secAt) => rows.reduce((steps, [beat, notes, dur, vel]) => steps.concat(
+    notes.split(' ').map((note) => ({ note, sec: secAt ? secAt(beat) : beat * beatSec, vel, holdSec: dur * beatSec }))
+  ), []);
+
+  function buildFlyMeLeft() {
+    // One chord a bar: the root on beat 1, then the third and seventh on beat 3 (jazz shell voicings)
+    const q = 0.44;
+    return leftHand([
+      [0,     'A2',       3.6, 0.40], [2,     'G3 C4',  1.8, 0.29],  // Am7
+      [4,     'D3',       3.6, 0.40], [6,     'F3 C4',  1.8, 0.29],  // Dm7
+      [8,     'G2',       3.6, 0.40], [10,    'F3 B3',  1.8, 0.29],  // G7
+      [12,    'C3',       3.6, 0.40], [14,    'E3 B3',  1.8, 0.29],  // Cmaj7
+      [16,    'F2',       3.6, 0.40], [18,    'E3 A3',  1.8, 0.29],  // Fmaj7
+      [20,    'B2',       3.6, 0.40], [22,    'D3 A3',  1.8, 0.29],  // Bm7b5
+      [24,    'E3',       4.0, 0.38], [26.10, 'G#3 D4', 2.2, 0.27],  // E7, following the melody's slowdown
+      [28.45, 'A2 E3 G3', 3.4, 0.30]                                 // Am7
+    ], q);
+  }
+
+  function buildJustTheWayLeft() {
+    // Two bars each of F, D minor, B flat, then F: root, fifth, then an upper chord tone, one per beat.
+    // Bar lines fall on beats 3, 7, 11... because the melody starts with a three-beat pickup.
+    const q = 60 / 109;
+    const bar = (start, a, b, c) => [[start, a, 3.8, 0.36], [start + 1, b, 2.8, 0.27], [start + 2, c, 1.9, 0.27]];
+    return leftHand([
+      ...bar(3, 'F2', 'C3', 'A3'), ...bar(7, 'F2', 'C3', 'A3'),
+      ...bar(11, 'D3', 'F3', 'A3'), ...bar(15, 'D3', 'F3', 'A3'),
+      ...bar(19, 'Bb2', 'F3', 'Bb3'),
+      // From here the melody slows; the left hand follows it
+      [23.03, 'Bb2', 4.2, 0.34], [24.12, 'F3', 3.2, 0.25], [25.29, 'Bb3', 2.4, 0.25],
+      [27.90, 'F2', 3.6, 0.30], [28.02, 'C3', 3.5, 0.24], [28.14, 'A3', 3.4, 0.24]
+    ], q);
   }
 
   const SONGS = {
     lalaland: {
       title: "Mia & Sebastian's Theme",
-      steps: buildLaLaLand()
+      steps: buildLaLaLand(),
+      left: buildLaLaLandLeft()
     },
     flymoon: {
       title: 'Fly Me to the Moon',
-      steps: buildFlyMeToTheMoon()
+      steps: buildFlyMeToTheMoon(),
+      left: buildFlyMeLeft()
     },
-    talkingmoon: {
-      title: 'Talking to the Moon',
-      steps: buildTalkingToTheMoon()
+    justtheway: {
+      title: 'Just the Way You Are',
+      steps: buildJustTheWayYouAre(),
+      left: buildJustTheWayLeft()
     }
   };
 
   /* ------------------------------------------------------------------------
-     5. Section & Upper Grand-Staff Metadata (System 1 Treble Staff Y Positions)
-        System 1 Treble lines: E=94, G=83, B=72, D=61, F=50 (half-step = 5.5)
-        Spaces: D=99.5, F=88.5, A=77.5; Middle C=105 (with ledger line)
+     5. Sections and the piece engraved behind each one
+        Every piece opens on its section's note, so the first notehead is lit.
+        Voices are written as sounding pitches: "f#4:8" is F sharp 4, an eighth;
+        "r:16" is a sixteenth rest; a trailing "." dots the value; [ ] beams;
+        "d4+b4+g5:4" is a chord (parseVoice lists the rest). Notes were checked against
+        the Mutopia Project and Humdrum editions of each score.
      ------------------------------------------------------------------------ */
+  const bachPreludeBar = (a, b, c, d, e) => {
+    const half = `[${a}:16 ${b}:16 ${c}:16 ${d}:16] [${e}:16 ${c}:16 ${d}:16 ${e}:16]`;
+    return { t: `${half} ${half}` };
+  };
+
+  const ELISE_TURN = '[e5:16 d#5:16 e5:16 b4:16 d5:16 c5:16]';
+  const ELISE_LH_A = '[a2:16 e3:16 a3:16] r:16 r:8';
+  const ELISE_LH_E = '[e2:16 e3:16 g#3:16] r:16 r:8';
+
+  const TURCA_LH = '[a3:8 c4+e4:8 c4+e4:8 c4+e4:8]';
+  const TURCA_MARCH = 'g5:g a5:g [b5:8 f#5+a5:8 e5+g5:8 f#5+a5:8]';
+
+  // Alberti bass: low, high, middle, high, as four beamed eighths
+  const alberti = (low, high, mid) => `[${low}:8 ${high}:8 ${mid}:8 ${high}:8]`;
+
+  const MOZART_PEDAL = '[g3:8 g3:8 g3:8 g3:8] [g3:8 g3:8 g3:8 g3:8]';
+
+  // Paganini's theme bar: eighth, sixteenth rest, sixteenth, then four beamed sixteenths
+  const paganiniBar = (first, second, run) =>
+    `${first}:8 r:16 ${second}:16 [${run.split(' ').map((n) => `${n}:16`).join(' ')}]`;
+
+  // The Blue Danube's left hand: bass note, then the chord twice
+  const DANUBE_D = 'd3:4 a3+d4+f#4:4 a3+d4+f#4:4';
+  const DANUBE_E = 'e3:4 a3+c#4+g4:4 a3+c#4+g4:4';
+  const DANUBE_A = 'a2:4 a3+c#4+g4:4 a3+c#4+g4:4';
+
+  const PIECES = {
+    bachPrelude: {
+      title: 'J. S. Bach · Prelude in C major, BWV 846',
+      mark: 'Praeludium',
+      bpm: 66, // quarter notes a minute for the play button
+      playBars: 4, // the play button stops where the harmony comes home to C
+      key: 0,
+      time: ['4', '4'],
+      systems: [
+        [bachPreludeBar('c4', 'e4', 'g4', 'c5', 'e5'), bachPreludeBar('c4', 'd4', 'a4', 'd5', 'f5')],
+        [bachPreludeBar('b3', 'd4', 'g4', 'd5', 'f5'), bachPreludeBar('c4', 'e4', 'g4', 'c5', 'e5')],
+        [bachPreludeBar('c4', 'e4', 'a4', 'e5', 'a5'), bachPreludeBar('c4', 'd4', 'f#4', 'a4', 'd5')]
+      ]
+    },
+    blueDanube: {
+      title: 'J. Strauss II · The Blue Danube, Op. 314',
+      mark: 'Tempo di valse',
+      bpm: 168, // quarter notes a minute for the play button
+      key: 2,
+      time: ['3', '4'],
+      // Waltz No. 1 from the Peters piano solo. The tune opens alone in the right hand on D;
+      // the held notes under the high chords are a second voice (t2).
+      systems: [
+        [
+          { t: 'd4:4 f#4:4 a4:4' },
+          { t: 'r:4 r:4 a4:g f#5+a5:4', t2: 'a4:2.~', b: DANUBE_D },
+          { t: 'f#5+a5:4 r:4 a4:g d5+f#5:4', t2: 'a4:2.~', b: DANUBE_D },
+          { t: 'd5+f#5:4 r:4 d4:4', t2: 'a4:4', b: 'd3:4 f#3+a3+d4:4 f#3+a3:4' }
+        ],
+        [
+          { t: 'd4:4 f#4:4 a4:4', b: 'd3:4 a3+d4:4 a3+d4+f#4:4' },
+          { t: 'r:4 r:4 a4:g g5+a5:4', t2: 'g4+a4:2.~', b: DANUBE_E },
+          { t: 'g5+a5:4 r:4 a4:g c#5+g5:4', t2: 'g4+a4:2.~', b: DANUBE_E },
+          { t: 'c#5+g5:4 r:4 c#4:4', t2: 'g4+a4:4', b: 'e3:4 g3+a3+c#4:4 g3+a3:4' }
+        ],
+        [
+          { t: 'c#4:4 e4:4 b4:4', b: 'e3:4 g3+a3+c#4:4 g3+a3+c#4:4' },
+          { t: 'r:4 r:4 c#5:g g5+b5:4', t2: 'b4:2.~', b: DANUBE_A },
+          { t: 'g5+b5:4 r:4 c#5:g c#5+g5:4', t2: 'b4:2.~', b: DANUBE_A },
+          { t: 'c#5+g5:4 r:4 c#4:4', t2: 'b4:4', b: 'a2:4 g3+a3+c#4:4 g3+a3:4' }
+        ]
+      ]
+    },
+    furElise: {
+      title: 'L. van Beethoven · Für Elise, WoO 59',
+      mark: 'Poco moto',
+      bpm: 62, // quarter notes a minute for the play button
+      key: 0,
+      time: ['3', '8'],
+      systems: [
+        [
+          { t: '[e5:16 d#5:16]', b: 'r:8' },
+          { t: ELISE_TURN },
+          { t: 'a4:8 r:16 [c4:16 e4:16 a4:16]', b: ELISE_LH_A },
+          { t: 'b4:8 r:16 [e4:16 g#4:16 b4:16]', b: ELISE_LH_E }
+        ],
+        [
+          { t: 'c5:8 r:16 [e4:16 e5:16 d#5:16]', b: ELISE_LH_A },
+          { t: ELISE_TURN },
+          { t: 'a4:8 r:16 [c4:16 e4:16 a4:16]', b: ELISE_LH_A }
+        ],
+        [
+          { t: 'b4:8 r:16 [e4:16 c5:16 b4:16]', b: ELISE_LH_E },
+          { t: 'a4:4', b: '[a2:16 e3:16 a3:16] r:16' }
+        ]
+      ]
+    },
+    clairDeLune: {
+      title: 'C. Debussy · Clair de lune',
+      mark: 'Andante très expressif',
+      bpm: 66, // quarter notes a minute for the play button
+      playBars: 4, // the first phrase; bar 5 starts the next one
+      key: -5,
+      time: ['9', '8'],
+      // Both staves are in the treble clef here. The left hand's F and A flat sound an eighth
+      // earlier, but the lit note is the right hand's F, up on the staff that stays in view
+      keynoteHead: 'low',
+      systems: [
+        {
+          lowerClef: 'treble',
+          bars: [
+            { t: 'r:8 r:8 f5+ab5:8~ f5+ab5:4. db5+f5:4.~', b: 'r:8 f4+ab4:4~ f4+ab4:2.' },
+            { t: '[db5+f5:8 c5+eb5:8 db5+f5:8] c5+eb5:2.~', b: 'gb4+bbb4:2.~ gb4+bbb4:4.' }
+          ]
+        },
+        {
+          lowerClef: 'treble',
+          bars: [
+            {
+              t: '[c5+eb5:8 bb4+db5:8 c5+eb5:8] [db5:8d f5:8d~] [f5:8d db5:8d~]',
+              t2: 's:4. bb4:2.~',
+              b: 'f4+ab4:2.~ f4+ab4:4.'
+            },
+            { t: '[db5:8 ab4+c5:8 bb4+db5:8] ab4+c5~:2.', t2: 'bb4:8', b: 'eb4+gb4:2.~ eb4+gb4:4.' }
+          ]
+        },
+        {
+          lowerClef: 'treble',
+          bars: [
+            {
+              t: '[c5:8 bb4:8 c5:8] [bb4:8 eb5:8 bb4:8] [ab4:8 bb4:8 ab4:8]',
+              t2: 'gb4:2. gb4:4.',
+              b: 'eb4:2. eb4:4.',
+              b2: 'db4:2. c4:4.'
+            }
+          ]
+        }
+      ]
+    },
+    eineKleine: {
+      title: 'W. A. Mozart · Eine kleine Nachtmusik, K. 525',
+      mark: 'Allegro',
+      bpm: 126, // quarter notes a minute for the play button
+      key: 1,
+      time: ['4', '4'],
+      // Violin I on the upper staff, cello and bass on the lower
+      systems: [
+        [
+          { t: 'd4+b4+g5:4 r:8 d5:8 g5:4 r:8 d5:8', b: 'g3:4 r:8 d3:8 g3:4 r:8 d3:8' },
+          { t: '[g5:8 d5:8 g5:8 b5:8] d6:4 r:4', b: '[g3:8 d3:8 g3:8 b3:8] d4:4 r:4' }
+        ],
+        [
+          { t: 'c6:4 r:8 a5:8 c6:4 r:8 a5:8', b: 'c4:4 r:8 a3:8 c4:4 r:8 a3:8' },
+          { t: '[c6:8 a5:8 f#5:8 a5:8] d5:4 r:4', b: '[c4:8 a3:8 f#3:8 a3:8] d3:4 r:4' }
+        ],
+        [
+          { t: 'd4+b4+g5:8 r:8 g5:4. [b5:8 a5:8 g5:8]', b: MOZART_PEDAL },
+          { t: '[g5:8 f#5:8] f#5:4. [a5:8 c6:8 f#5:8]', b: MOZART_PEDAL }
+        ]
+      ]
+    },
+    paganini24: {
+      title: 'N. Paganini · Caprice No. 24 in A minor',
+      mark: 'Tema · Quasi presto',
+      bpm: 96, // quarter notes a minute for the play button
+      key: 0,
+      time: ['2', '4'],
+      systems: [
+        [
+          { t: paganiniBar('a4', 'a4', 'a4 c5 b4 a4') },
+          { t: paganiniBar('e5', 'e4', 'e4 g#4 f#4 e4') },
+          { t: paganiniBar('a4', 'a4', 'a4 c5 b4 a4') },
+          { t: 'e5:4 e4:8 r:8' }
+        ],
+        [
+          { t: paganiniBar('a5', 'a5', 'a5 bb5 a5 g5') },
+          { t: paganiniBar('f5', 'd5', 'd5 f5 e5 d5') },
+          { t: paganiniBar('g5', 'g5', 'g5 a5 g5 f5') },
+          { t: paganiniBar('e5', 'c5', 'c5 e5 d5 c5') }
+        ],
+        [
+          { t: paganiniBar('f5', 'b4', 'b4 d5 c5 b4') },
+          { t: paganiniBar('e5', 'a4', 'a4 c5 b4 a4') },
+          { t: paganiniBar('f4', 'd#5', 'e4 e5 d5 b4') },
+          { t: 'a4:4 a3:8 r:8' }
+        ]
+      ]
+    },
+    allaTurca: {
+      title: 'W. A. Mozart · Rondo alla turca, K. 331',
+      mark: 'Alla turca · Allegretto',
+      bpm: 120, // quarter notes a minute for the play button
+      key: 0,
+      time: ['2', '4'],
+      systems: [
+        [
+          { t: '[b4:16 a4:16 g#4:16 a4:16]', b: 'r:4' },
+          { t: 'c5:8 r:8 [d5:16 c5:16 b4:16 c5:16]', b: TURCA_LH },
+          { t: 'e5:8 r:8 [f5:16 e5:16 d#5:16 e5:16]', b: TURCA_LH }
+        ],
+        [
+          { t: '[b5:16 a5:16 g#5:16 a5:16] [b5:16 a5:16 g#5:16 a5:16]', b: '[a3:8 c4+e4:8 a3:8 c4+e4:8]' },
+          { t: 'c6:4 [a5:8 c6:8]', b: TURCA_LH }
+        ],
+        [
+          { t: TURCA_MARCH, b: '[e3:8 b3+e4:8 b3+e4:8 b3+e4:8]' },
+          { t: TURCA_MARCH, b: '[e3:8 b3+e4:8 b3+e4:8 b3+e4:8]' },
+          { t: 'g5:g a5:g [b5:8 f#5+a5:8 e5+g5:8 d#5+f#5:8]', b: '[e3:8 b3+e4:8 b2:8 b3:8]' },
+          { t: 'e5:4', b: 'e3:4' }
+        ]
+      ]
+    },
+    sonataFacile: {
+      title: 'W. A. Mozart · Sonata in C major, K. 545',
+      mark: 'Allegro',
+      bpm: 126, // quarter notes a minute for the play button
+      key: 0,
+      time: ['4', '4'],
+      // The left hand starts in the treble clef and drops to the bass clef in bar 5
+      systems: [
+        {
+          lowerClef: 'treble',
+          bars: [
+            { t: 'c5:2 e5:4 g5:4', b: `${alberti('c4', 'g4', 'e4')} ${alberti('c4', 'g4', 'e4')}` },
+            { t: 'b4:4. [c5:16 d5:16] c5:4 r:4', b: `${alberti('d4', 'g4', 'f4')} ${alberti('c4', 'g4', 'e4')}` }
+          ]
+        },
+        {
+          lowerClef: 'treble',
+          bars: [
+            { t: 'a5:2 g5:4 c6:4', b: `${alberti('c4', 'a4', 'f4')} ${alberti('c4', 'g4', 'e4')}` },
+            { t: 'g5:4 [f5:8^ e5:16 f5:16] e5:4 r:4', b: `${alberti('b3', 'g4', 'd4')} ${alberti('c4', 'g4', 'e4')}` }
+          ]
+        },
+        {
+          lowerClef: 'treble',
+          bars: [
+            {
+              t: '[a4:8 b4:16 c5:16] [d5:16 e5:16 f5:16 g5:16] [a5:16 g5:16 f5:16 e5:16] [d5:16 c5:16 b4:16 a4:16]',
+              b: 'f4:4 r:4 r:4 !bass f3+c4:4'
+            },
+            {
+              t: '[g4:8 a4:16 b4:16] [c5:16 d5:16 e5:16 f5:16] [g5:16 f5:16 e5:16 d5:16] [c5:16 b4:16 a4:16 g4:16]',
+              b: 'e3+c4:4 r:4 r:4 e3+c4:4'
+            }
+          ]
+        }
+      ]
+    }
+  };
+
   const SECTION_META = {
-    overture:   { note: 'C', staffY: 105,  ledger: true,  timeTop: '4',  timeBot: '4', tempo: 'Preludio · Moderato',     title: 'Overture' },
-    stage:      { note: 'D', staffY: 99.5, ledger: false, timeTop: '3',  timeBot: '4', tempo: 'Valzer · Espressivo',     title: 'Stage' },
-    repertoire: { note: 'E', staffY: 94,   ledger: false, timeTop: '4',  timeBot: '4', tempo: 'Risoluto · Tempo giusto', title: 'Repertoire' },
-    etudes:     { note: 'F', staffY: 88.5, ledger: false, timeTop: '6',  timeBot: '8', tempo: 'Allegretto scherzando',   title: 'Etudes' },
-    roots:      { note: 'G', staffY: 83,   ledger: false, timeTop: '2',  timeBot: '4', tempo: 'Semplice',                title: 'Roots' },
-    encore:     { note: 'A', staffY: 77.5, ledger: false, timeTop: '12', timeBot: '8', tempo: 'Andante cantabile',       title: 'Encore' }
+    overture:   { note: 'C', title: 'Overture',   piece: 'bachPrelude' },
+    stage:      { note: 'D', title: 'Stage',      piece: 'blueDanube' },
+    repertoire: { note: 'E', title: 'Repertoire', piece: 'furElise' },
+    etudes:     { note: 'F', title: 'Etudes',     piece: 'clairDeLune' },
+    roots:      { note: 'G', title: 'Roots',      piece: 'eineKleine' },
+    encore:     { note: 'A', title: 'Encore',     piece: 'paganini24' },
+    rehearsal:  { note: 'B', title: 'Rehearsal',  piece: 'allaTurca' },
+    coda:       { note: 'C', title: 'Coda',       piece: 'sonataFacile' }
   };
 
   /* ------------------------------------------------------------------------
-     6. DOM & Interactive Controller
+     6. Sheet-Music Engraver (grand staff, one voice per staff)
+     ------------------------------------------------------------------------ */
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const STAFF_STEP = 5.5; // half a staff space
+  const TREBLE_BOTTOM_STEP = 4 * 7 + 2; // E4 sits on the bottom treble line
+  const BASS_BOTTOM_STEP = 2 * 7 + 4;   // G2 sits on the bottom bass line
+  const LETTER_STEP = { c: 0, d: 1, e: 2, f: 3, g: 4, a: 5, b: 6 };
+  const SHARP_ORDER = ['f', 'c', 'g', 'd', 'a', 'e', 'b'];
+  const FLAT_ORDER = ['b', 'e', 'a', 'd', 'g', 'c', 'f'];
+  // Key-signature positions in steps above the bottom treble line (bass sits two lower)
+  const SHARP_POS = [8, 5, 9, 6, 3, 7, 4];
+  const FLAT_POS = [4, 7, 3, 6, 2, 5, 1];
+
+  const BRACE_PATH = 'M 42 0 C 25 10, 31 52, 16 67 C 31 82, 25 124, 42 134 C 31 121, 36 82, 23 67 C 36 52, 31 13, 42 0 Z';
+  const TREBLE_CLEF_PATH = 'M 24 96 C 24 104, 14 106, 12 99 C 10 93, 18 89, 21 94 C 17 95, 16 100, 20 100 C 22 100, 22 96, 22 91 L 22 14 C 22 4, 32 2, 35 12 C 38 22, 26 35, 14 48 C 4 59, 4 76, 19 81 C 33 85, 42 74, 40 62 C 38 50, 25 46, 18 55 C 13 61, 16 70, 24 72 C 20 73, 12 67, 14 57 C 17 44, 36 42, 43 56 C 48 68, 40 86, 22 85 L 24 96 Z';
+  const BASS_CLEF_PATH = 'M 12 18 C 12 10, 20 5, 29 7 C 39 9, 43 20, 38 31 C 33 43, 20 52, 9 57 C 18 50, 29 41, 33 29 C 36 19, 32 11, 25 11 C 19 11, 17 15, 20 17 C 23 19, 22 24, 17 24 C 13 24, 12 21, 12 18 Z';
+
+  function svgEl(name, attrs, parent) {
+    const node = document.createElementNS(SVG_NS, name);
+    Object.keys(attrs || {}).forEach((k) => node.setAttribute(k, attrs[k]));
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+
+  const inkLine = (g, x1, y1, x2, y2, width) =>
+    svgEl('line', Object.assign({ x1, y1, x2, y2, class: 'ink-line' }, width ? { style: `stroke-width:${width}` } : {}), g);
+
+  const inkPoly = (g, pts) => svgEl('polygon', { points: pts.map((p) => p.join(',')).join(' ') }, g);
+
+  const SHEET_SYSTEMS = [
+    { sel: '.sheet-system-top', treble: 50, bass: 140, xEnd: 1206 },
+    { sel: '.sheet-system-mid', treble: 20, bass: 110, xEnd: 1206 },
+    { sel: '.sheet-system-bottom', treble: 22, bass: 112, xEnd: 1198, final: true }
+  ]
+    .map((cfg) => Object.assign(cfg, { svg: document.querySelector(cfg.sel) }))
+    .filter((cfg) => cfg.svg);
+
+  let staffMarkEl = null;
+  let staffTitleEl = null;
+
+  // Staves, brace and end barlines are the same for every piece: draw them once
+  function buildStaffScaffold() {
+    SHEET_SYSTEMS.forEach((cfg, index) => {
+      const svg = cfg.svg;
+      const bottom = cfg.bass + 44;
+
+      if (index === 0) {
+        staffMarkEl = svgEl('text', { x: 50, y: 9, class: 'staff-tempo-mark' }, svg);
+        staffTitleEl = svgEl('text', { x: 1216, y: 9, class: 'staff-title-mark' }, svg);
+      }
+
+      svgEl('path', { d: BRACE_PATH, class: 'staff-glyph', transform: `translate(0, ${cfg.treble})` }, svg);
+      svgEl('line', { x1: 48, y1: cfg.treble, x2: 48, y2: bottom, class: 'staff-barline' }, svg);
+
+      [cfg.treble, cfg.bass].forEach((top) => {
+        for (let i = 0; i < 5; i++) {
+          svgEl('line', { x1: 48, y1: top + i * 11, x2: 1216, y2: top + i * 11, class: 'staff-line' }, svg);
+        }
+      });
+
+      if (cfg.final) {
+        svgEl('line', { x1: 1209, y1: cfg.treble, x2: 1209, y2: bottom, class: 'staff-barline' }, svg);
+        svgEl('line', { x1: 1216, y1: cfg.treble, x2: 1216, y2: bottom, class: 'staff-double-bar' }, svg);
+      } else {
+        svgEl('line', { x1: 1216, y1: cfg.treble, x2: 1216, y2: bottom, class: 'staff-barline' }, svg);
+      }
+
+      cfg.layer = svgEl('g', { class: 'score-layer' }, svg);
+    });
+  }
+
+  // Token grammar, one voice per string:
+  //   c4:8        note (pitch : value), sounding pitch; "#", "b" or "bb" after the letter
+  //   d4+b4+g5:4  chord        r:8  rest        s:4.  invisible spacer
+  //   :4.  dotted   :8d  duplet (two in the time of three)   :g  grace note
+  //   ~ after a note ties it to the next one (after one pitch of a chord, only that pitch);
+  //   ^ after a note adds a trill
+  //   [ ... ]  beam group      !bass / !treble  change clef mid-staff
+  function parseVoice(src) {
+    const events = [];
+    let pos = 0;
+    let beam = null;
+    let beamCount = 0;
+
+    (src || '').trim().split(/\s+/).filter(Boolean).forEach((raw) => {
+      let tok = raw;
+      if (tok === '!bass' || tok === '!treble') {
+        events.push({ pos, units: 0, clef: tok.slice(1) });
+        return;
+      }
+      if (tok.startsWith('[')) {
+        beam = ++beamCount;
+        tok = tok.slice(1);
+      }
+      const closes = tok.endsWith(']');
+      if (closes) tok = tok.slice(0, -1);
+
+      const m = /^(r|s|[a-g](?:#|bb|b)?\d~?(?:\+[a-g](?:#|bb|b)?\d~?)*):(g|\d+)(\.)?(d)?([~^]*)$/.exec(tok);
+      if (!m) return;
+
+      const grace = m[2] === 'g';
+      const den = grace ? 8 : Number(m[2]);
+      // Length in sixteenths; a duplet eighth lasts a dotted eighth, a grace note takes no time
+      const units = grace ? 0 : (16 / den) * (m[3] ? 1.5 : 1) * (m[4] ? 1.5 : 1);
+      const ev = {
+        pos, units, den, grace,
+        dotted: Boolean(m[3]),
+        duplet: Boolean(m[4]),
+        tied: m[5].includes('~'),
+        trill: m[5].includes('^'),
+        rest: m[1] === 'r',
+        spacer: m[1] === 's',
+        beam: grace ? null : beam
+      };
+      if (!ev.rest && !ev.spacer) {
+        ev.heads = m[1].split('+').map((name) => {
+          const p = /^([a-g])(#|bb|b)?(\d)(~?)$/.exec(name);
+          return {
+            tied: ev.tied || p[4] === '~',
+            letter: p[1],
+            alter: p[2] === '#' ? 1 : p[2] === 'bb' ? -2 : p[2] === 'b' ? -1 : 0,
+            octave: Number(p[3]),
+            step: Number(p[3]) * 7 + LETTER_STEP[p[1]]
+          };
+        }).sort((h1, h2) => h1.step - h2.step);
+        ev.tied = ev.heads.some((h) => h.tied);
+      }
+      events.push(ev);
+      pos += units;
+      if (closes) beam = null;
+    });
+
+    return { events, units: pos };
+  }
+
+  function drawSharp(g, x, y) {
+    inkLine(g, x - 2.3, y - 9.5, x - 2.3, y + 10.5, 1.2);
+    inkLine(g, x + 2.3, y - 10.5, x + 2.3, y + 9.5, 1.2);
+    [y - 3.2, y + 3.2].forEach((cy) => {
+      inkPoly(g, [[x - 5.2, cy + 0.1], [x + 5.2, cy - 2.9], [x + 5.2, cy - 0.1], [x - 5.2, cy + 2.9]]);
+    });
+  }
+
+  function drawFlat(g, x, y) {
+    inkLine(g, x - 3, y - 14, x - 3, y + 4.6, 1.3);
+    svgEl('path', {
+      d: `M ${x - 3} ${y - 2.4} C ${x + 2} ${y - 6.8}, ${x + 6.8} ${y - 2.4}, ${x - 3} ${y + 4.6}`,
+      class: 'ink-open',
+      style: 'stroke-width:1.7'
+    }, g);
+  }
+
+  function drawNatural(g, x, y) {
+    inkLine(g, x - 2.6, y - 10, x - 2.6, y + 4.3, 1.2);
+    inkLine(g, x + 2.6, y - 4.3, x + 2.6, y + 10, 1.2);
+    [y - 3, y + 3].forEach((cy) => {
+      inkPoly(g, [[x - 2.6, cy - 0.5], [x + 2.6, cy - 2.1], [x + 2.6, cy + 0.5], [x - 2.6, cy + 2.1]]);
+    });
+  }
+
+  function drawClef(g, kind, staffTop, x = 0, scale = 1) {
+    // Shrinks around the staff's middle line, for clef changes inside a bar
+    const group = scale === 1 && !x
+      ? g
+      : svgEl('g', { transform: `translate(${x} ${(staffTop + 22) * (1 - scale)}) scale(${scale})` }, g);
+    if (kind === 'treble') {
+      svgEl('path', { d: TREBLE_CLEF_PATH, transform: `translate(55, ${staffTop - 20}) scale(0.84)` }, group);
+      return;
+    }
+    const clef = svgEl('g', { transform: `translate(57, ${staffTop - 3}) scale(0.82)` }, group);
+    svgEl('path', { d: BASS_CLEF_PATH }, clef);
+    svgEl('circle', { cx: 47, cy: 12, r: 2.6 }, clef);
+    svgEl('circle', { cx: 47, cy: 24, r: 2.6 }, clef);
+  }
+
+  function drawAccidental(g, x, y, alter) {
+    if (alter > 0) {
+      drawSharp(g, x, y);
+    } else if (alter === -2) {
+      drawFlat(g, x - 8, y);
+      drawFlat(g, x + 1, y);
+    } else if (alter < 0) {
+      drawFlat(g, x, y);
+    } else {
+      drawNatural(g, x, y);
+    }
+  }
+
+  function drawRest(g, x, staffTop, den) {
+    const mid = staffTop + 22;
+    if (den <= 1) {
+      svgEl('rect', { x: x - 8, y: staffTop + 11, width: 16, height: 5.5 }, g);
+    } else if (den === 2) {
+      svgEl('rect', { x: x - 8, y: mid - 5.5, width: 16, height: 5.5 }, g);
+    } else if (den === 4) {
+      svgEl('path', {
+        d: `M ${x - 3} ${mid - 15} L ${x + 3.5} ${mid - 7} L ${x - 2.5} ${mid} L ${x + 3} ${mid + 7} C ${x - 3} ${mid + 4.5}, ${x - 6} ${mid + 10}, ${x - 0.5} ${mid + 14}`,
+        class: 'ink-line',
+        style: 'stroke-width:2.6;stroke-linejoin:round'
+      }, g);
+    } else {
+      svgEl('circle', { cx: x - 3.2, cy: mid - 3.5, r: 2.4 }, g);
+      const foot = den >= 16 ? mid + 15.5 : mid + 10.5;
+      svgEl('path', {
+        d: `M ${x - 3} ${mid - 2.6} Q ${x + 1.5} ${mid - 1.5} ${x + 4.8} ${mid - 5.6} L ${x - (den >= 16 ? 1.8 : 0.4)} ${foot}`,
+        class: 'ink-line',
+        style: 'stroke-width:1.5'
+      }, g);
+      if (den >= 16) {
+        svgEl('circle', { cx: x - 5, cy: mid + 2, r: 2.2 }, g);
+        svgEl('path', {
+          d: `M ${x - 4.8} ${mid + 2.9} Q ${x - 0.8} ${mid + 4} ${x + 2.7} ${mid}`,
+          class: 'ink-line',
+          style: 'stroke-width:1.5'
+        }, g);
+      }
+    }
+  }
+
+  function drawFlags(g, sx, tip, up, count) {
+    const s = up ? 1 : -1;
+    for (let i = 0; i < count; i++) {
+      const t = tip + s * i * 7.5;
+      svgEl('path', {
+        d: `M ${sx} ${t} C ${sx + 1.5} ${t + s * 7.5}, ${sx + 11.5} ${t + s * 10}, ${sx + 8.5} ${t + s * 22} C ${sx + 9.8} ${t + s * 15}, ${sx + 5} ${t + s * 11}, ${sx} ${t + s * 9.5} Z`
+      }, g);
+    }
+  }
+
+  const STEM_X = 5.8;
+
+  // A stem leaves the head nearest its tip-less end and runs past the far head (they differ only in chords)
+  const stemStartY = (n, up) => (up ? n.lo.y : n.hi.y);
+  const stemReachY = (n, up) => (up ? n.hi.y : n.lo.y);
+
+  function drawSingleStem(g, n, forceUp) {
+    if (n.den <= 1) return;
+    const up = forceUp == null ? n.rel < 4 : forceUp;
+    const dir = up ? -1 : 1;
+    const sx = n.x + (up ? STEM_X : -STEM_X);
+    const tip = stemReachY(n, up) + dir * (n.den >= 16 ? 36 : 31);
+    inkLine(g, sx, stemStartY(n, up) + dir * 1.5, sx, tip);
+    if (n.den >= 8) drawFlags(g, sx, tip, up, n.den >= 16 ? 2 : 1);
+    n.stemUp = up;
+  }
+
+  function drawBeamGroup(g, notes, forceUp) {
+    if (notes.length < 2) {
+      drawSingleStem(g, notes[0], forceUp);
+      return;
+    }
+
+    // Stems point away from whichever note sits furthest from the middle line
+    let far = notes[0];
+    notes.forEach((n) => {
+      if (Math.abs(n.rel - 4) > Math.abs(far.rel - 4)) far = n;
+    });
+    const up = forceUp == null ? far.rel < 4 : forceUp;
+    const dir = up ? -1 : 1;
+    const sxOf = (n) => n.x + (up ? STEM_X : -STEM_X);
+
+    const first = notes[0];
+    const last = notes[notes.length - 1];
+    const x1 = sxOf(first);
+    const x2 = sxOf(last);
+    const slope = Math.max(-9, Math.min(9, (stemReachY(last, up) - stemReachY(first, up)) * 0.5)) / (x2 - x1);
+    let base = stemReachY(first, up) + dir * 31;
+    const lineAt = (x) => base + slope * (x - x1);
+
+    // Slide the beam out until the shortest stem is still a comfortable length
+    let shift = 0;
+    notes.forEach((n) => {
+      const short = (stemReachY(n, up) + dir * 25 - lineAt(sxOf(n))) * dir;
+      if (short > shift) shift = short;
+    });
+    base += dir * shift;
+
+    notes.forEach((n) => {
+      inkLine(g, sxOf(n), stemStartY(n, up) + dir * 1.5, sxOf(n), lineAt(sxOf(n)));
+      n.stemUp = up;
+    });
+
+    const thick = -dir * 4.4;
+    const beam = (xa, xb, offset) => inkPoly(g, [
+      [xa, lineAt(xa) + offset],
+      [xb, lineAt(xb) + offset],
+      [xb, lineAt(xb) + offset + thick],
+      [xa, lineAt(xa) + offset + thick]
+    ]);
+
+    beam(x1 - 0.65, x2 + 0.65, 0);
+
+    // Second beam across each run of sixteenths; a lone sixteenth gets a stub
+    const second = -dir * 7.3;
+    let i = 0;
+    while (i < notes.length) {
+      if (notes[i].den < 16) {
+        i++;
+        continue;
+      }
+      let j = i;
+      while (j + 1 < notes.length && notes[j + 1].den >= 16) j++;
+      if (j > i) {
+        beam(sxOf(notes[i]) - 0.65, sxOf(notes[j]) + 0.65, second);
+      } else if (i > 0) {
+        beam(sxOf(notes[i]) - 9, sxOf(notes[i]) + 0.65, second);
+      } else {
+        beam(sxOf(notes[i]) - 0.65, sxOf(notes[i]) + 9, second);
+      }
+      i = j + 1;
+    }
+
+    // A duplet is marked with a small 2 outside the beam
+    if (notes.every((n) => n.duplet)) {
+      const mx = (x1 + x2) / 2;
+      svgEl('text', { x: mx, y: lineAt(mx) + dir * 8 + 4.5, class: 'ink-mark' }, g).textContent = '2';
+    }
+  }
+
+  // Grace notes: small heads on one little beam, tucked in before the note they lead to
+  function drawGraces(g, graces, x, lineY) {
+    const xs = graces.map((_, i) => x - 14 - (graces.length - 1 - i) * 9.5);
+    const tips = [];
+    graces.forEach((gr, i) => {
+      const y = lineY(gr.heads[0].rel);
+      svgEl('ellipse', { cx: xs[i], cy: y, rx: 3.9, ry: 2.8, transform: `rotate(-18 ${xs[i]} ${y})` }, g);
+      inkLine(g, xs[i] + 3.5, y - 1, xs[i] + 3.5, y - 19, 1);
+      tips.push([xs[i] + 3.5, y - 19]);
+    });
+    if (tips.length > 1) {
+      const a = tips[0];
+      const b = tips[tips.length - 1];
+      inkPoly(g, [[a[0] - 0.5, a[1]], [b[0] + 0.5, b[1]], [b[0] + 0.5, b[1] + 2.6], [a[0] - 0.5, a[1] + 2.6]]);
+    } else {
+      drawFlags(g, tips[0][0], tips[0][1], true, 1);
+    }
+  }
+
+  // A tie is a shallow arc between two heads of the same pitch, bowing away from the stem
+  function drawTie(g, x1, x2, y, below) {
+    const bow = below ? 7 : -7;
+    const y0 = y + (below ? 5.5 : -5.5);
+    svgEl('path', {
+      d: `M ${x1} ${y0} Q ${(x1 + x2) / 2} ${y0 + bow} ${x2} ${y0}`,
+      class: 'ink-line',
+      style: 'stroke-width:1.5'
+    }, g);
+  }
+
+  // staff: { top, bottomStep, voices: { name: { tie } } } is shared along a system so clef
+  // changes and ties carry from bar to bar
+  function engraveVoice(ink, keyG, voice, staff, name, xOf, keyAlter, opts) {
+    const accState = opts.accState;
+    const beams = new Map();
+    const state = staff.voices[name] || (staff.voices[name] = { tie: null });
+    const lineY = (rel) => staff.top + 44 - rel * STAFF_STEP;
+    let keynotePending = opts.lightFirstNote;
+    let graces = [];
+
+    voice.events.forEach((ev) => {
+      if (ev.clef) {
+        staff.bottomStep = ev.clef === 'treble' ? TREBLE_BOTTOM_STEP : BASS_BOTTOM_STEP;
+        drawClef(ink, ev.clef, staff.top, xOf(ev.pos) - 86, 0.68);
+        return;
+      }
+
+      let x = xOf(ev.pos);
+      if (ev.spacer) return;
+      if (ev.rest) {
+        // With two voices on a staff, each voice's rests move to its own side
+        drawRest(ink, x, staff.top + (opts.forceUp === true ? -16.5 : opts.forceUp === false ? 16.5 : 0), ev.den);
+        return;
+      }
+
+      ev.heads.forEach((head) => {
+        head.rel = head.step - staff.bottomStep;
+        head.y = lineY(head.rel);
+      });
+      if (ev.grace) {
+        graces.push(ev);
+        return;
+      }
+
+      // A lower voice a step away from the upper voice's note sits just to its right
+      const taken = opts.occupied && opts.occupied.get(ev.pos);
+      if (taken && ev.heads.some((h) => taken.some((step) => Math.abs(step - h.step) === 1))) x += 13;
+      if (opts.claim) opts.claim.set(ev.pos, ev.heads.map((h) => h.step));
+
+      const isKeynote = keynotePending;
+      keynotePending = false;
+      ev.x = x;
+
+      if (graces.length) {
+        drawGraces(ink, graces, x, lineY);
+        graces = [];
+      }
+
+      ev.lo = ev.heads[0];
+      ev.hi = ev.heads[ev.heads.length - 1];
+      // Stem direction follows the head furthest from the middle line (a tie goes down)
+      ev.rel = Math.abs(ev.hi.rel - 4) >= Math.abs(ev.lo.rel - 4) ? ev.hi.rel : ev.lo.rel;
+      const litIndex = isKeynote ? (opts.lightLowHead ? 0 : ev.heads.length - 1) : -1;
+
+      // Two notes a step apart cannot share a column: with the stem up the upper one moves to the
+      // right of the stem, with the stem down the lower one moves to the left
+      const stemGoesUp = opts.forceUp == null ? ev.rel < 4 : opts.forceUp;
+      ev.heads.forEach((head) => { head.dx = 0; });
+      for (let k = 1; k < ev.heads.length; k++) {
+        if (ev.heads[k].step - ev.heads[k - 1].step !== 1 || ev.heads[k - 1].dx) continue;
+        if (stemGoesUp) ev.heads[k].dx = 12.4;
+        else ev.heads[k - 1].dx = -12.4;
+      }
+      const accShift = ev.heads.some((h) => h.dx < 0) ? 12.4 : 0;
+      const dotShift = ev.heads.some((h) => h.dx > 0) ? 12.4 : 0;
+
+      ev.heads.forEach((head, index) => {
+        const lit = index === litIndex;
+        const hx = x + head.dx;
+        const headG = lit ? keyG : ink;
+
+        const pitchKey = head.letter + head.octave;
+        const current = pitchKey in accState ? accState[pitchKey] : (keyAlter[head.letter] || 0);
+        const arrivesTied = state.tie && state.tie.steps.includes(head.step);
+        if (head.alter !== current && !arrivesTied) {
+          drawAccidental(ink, x - 15.5 - accShift - (head.alter === -2 ? 3 : 0), head.y, head.alter);
+        }
+        accState[pitchKey] = head.alter;
+
+        if (lit) svgEl('circle', { cx: hx, cy: head.y, r: 20, class: 'keynote-halo' }, keyG);
+
+        if (ev.den <= 1) {
+          svgEl('ellipse', { cx: hx, cy: head.y, rx: 7.2, ry: 4.6, class: 'ink-open' }, headG);
+        } else if (ev.den === 2) {
+          svgEl('ellipse', { cx: hx, cy: head.y, rx: 6, ry: 4.2, transform: `rotate(-18 ${hx} ${head.y})`, class: 'ink-open' }, headG);
+        } else {
+          svgEl('ellipse', { cx: hx, cy: head.y, rx: 6.3, ry: 4.5, transform: `rotate(-18 ${hx} ${head.y})` }, headG);
+        }
+
+        if (ev.dotted) {
+          svgEl('circle', { cx: x + 11.5 + dotShift, cy: head.y - (head.rel % 2 === 0 ? 2.75 : 0), r: 1.8 }, headG);
+        }
+      });
+
+      for (let r = -2; r >= ev.lo.rel; r -= 2) inkLine(ink, x - 10.5, lineY(r), x + 10.5, lineY(r));
+      for (let r = 10; r <= ev.hi.rel; r += 2) inkLine(ink, x - 10.5, lineY(r), x + 10.5, lineY(r));
+
+      if (ev.beam) {
+        if (!beams.has(ev.beam)) beams.set(ev.beam, []);
+        beams.get(ev.beam).push(ev);
+      } else {
+        drawSingleStem(ink, ev, opts.forceUp);
+      }
+
+      if (ev.trill) {
+        svgEl('text', { x, y: Math.min(ev.hi.y - 40, staff.top - 8), class: 'ink-mark' }, ink).textContent = 'tr';
+      }
+
+      // Close a tie arriving at this note, then open one if this note is tied onward
+      const tieBelow = (head, n) => (n.heads.length > 1 ? head === n.lo : opts.forceUp == null ? n.rel < 4 : opts.forceUp);
+      if (state.tie) {
+        const from = state.tie;
+        ev.heads.forEach((head) => {
+          if (!from.steps.includes(head.step)) return;
+          // from.x is null when the tie started on the system above
+          drawTie(ink, from.x == null ? x - 30 : from.x + 9, x - 9, head.y, tieBelow(head, ev));
+        });
+        state.tie = null;
+      }
+      if (ev.tied) {
+        state.tie = { x, steps: ev.heads.filter((h) => h.tied).map((h) => h.step), ev };
+      }
+    });
+
+    beams.forEach((notes) => drawBeamGroup(ink, notes, opts.forceUp));
+  }
+
+  // carry: ties still open at the end of the previous system, by staff and voice
+  function engraveSystem(cfg, piece, system, isFirstSystem, carry) {
+    const layer = cfg.layer;
+    layer.textContent = '';
+    const measures = Array.isArray(system) ? system : (system && system.bars) || [];
+    const lowerIsTreble = Boolean(system && system.lowerClef === 'treble');
+
+    const ink = svgEl('g', { class: 'score-ink' }, layer);
+    const keyG = svgEl('g', { class: 'score-keynote' }, layer);
+    const staffTops = [cfg.treble, cfg.bass];
+
+    drawClef(ink, 'treble', cfg.treble);
+    drawClef(ink, lowerIsTreble ? 'treble' : 'bass', cfg.bass);
+    if (!measures.length) return;
+
+    // Key signature on every system
+    const count = Math.abs(piece.key);
+    const sharp = piece.key > 0;
+    const order = sharp ? SHARP_ORDER : FLAT_ORDER;
+    const slots = sharp ? SHARP_POS : FLAT_POS;
+    const keyAlter = {};
+    for (let i = 0; i < count; i++) {
+      keyAlter[order[i]] = sharp ? 1 : -1;
+      staffTops.forEach((top, staffIndex) => {
+        const rel = slots[i] - (staffIndex && !lowerIsTreble ? 2 : 0);
+        (sharp ? drawSharp : drawFlat)(ink, 111 + i * 11, top + 44 - rel * STAFF_STEP);
+      });
+    }
+
+    let x = 104 + count * 11;
+
+    // Time signature opens the first system only
+    if (isFirstSystem) {
+      staffTops.forEach((top) => {
+        svgEl('text', { x: x + 18, y: top + 21, class: 'ink-time' }, ink).textContent = piece.time[0];
+        svgEl('text', { x: x + 18, y: top + 43, class: 'ink-time' }, ink).textContent = piece.time[1];
+      });
+      x += 40;
+    } else {
+      x += 10;
+    }
+
+    // Space notes by rhythm: longer values get more room, every voice shares one grid
+    const VOICES = ['t', 't2', 'b', 'b2'];
+    const laid = measures.map((m) => {
+      const voices = {};
+      VOICES.forEach((name) => { voices[name] = parseVoice(m[name]); });
+      const units = Math.max(...VOICES.map((name) => voices[name].units));
+      const all = VOICES.reduce((list, name) => list.concat(voices[name].events), []);
+      const onsets = Array.from(new Set(all.filter((e) => !e.clef && !e.grace).map((e) => e.pos))).sort((p, q) => p - q);
+      const offsetAt = new Map();
+      let weight = 0;
+      onsets.forEach((onset, i) => {
+        offsetAt.set(onset, weight);
+        const next = i + 1 < onsets.length ? onsets[i + 1] : units;
+        weight += Math.pow(next - onset, 0.55);
+      });
+      // Grace notes and clef changes need a little elbow room before their note
+      const extra = all.some((e) => e.grace) ? 1.2 : 0;
+      return { m, voices, offsetAt, weight: weight + extra, lead: extra };
+    });
+
+    const PAD_LEFT = 18;
+    const PAD_RIGHT = 8;
+    const totalWeight = laid.reduce((sum, l) => sum + l.weight, 0) || 1;
+    const scale = (cfg.xEnd - x - (PAD_LEFT + PAD_RIGHT) * laid.length) / totalWeight;
+    const keynoteVoice = piece.keynote === 'b' ? 'b' : 't';
+
+    const staves = [
+      { top: cfg.treble, bottomStep: TREBLE_BOTTOM_STEP, names: ['t', 't2'], voices: {} },
+      { top: cfg.bass, bottomStep: lowerIsTreble ? TREBLE_BOTTOM_STEP : BASS_BOTTOM_STEP, names: ['b', 'b2'], voices: {} }
+    ];
+    // Ties left open by the system above arrive here from the left margin
+    staves.forEach((staff) => staff.names.forEach((name) => {
+      if (carry[name]) staff.voices[name] = { tie: { x: null, steps: carry[name] } };
+    }));
+
+    laid.forEach((l, i) => {
+      const width = PAD_LEFT + PAD_RIGHT + l.weight * scale;
+      const left = x;
+      const xOf = (pos) => {
+        const at = l.offsetAt.has(pos) ? l.offsetAt.get(pos) : l.weight - l.lead;
+        return left + PAD_LEFT + (l.lead + at) * scale;
+      };
+      const isOpeningBar = isFirstSystem && i === 0;
+
+      staves.forEach((staff) => {
+        const [upper, lower] = staff.names;
+        const hasLower = l.voices[lower].events.length > 0;
+        if (!l.voices[upper].events.length && !hasLower) {
+          // An empty bar takes a whole-bar rest; a pickup bar is left open
+          if (!l.m.pickup) drawRest(ink, left + width / 2 + 4, staff.top, 1);
+          return;
+        }
+        const accState = {};
+        const claim = new Map();
+        engraveVoice(ink, keyG, l.voices[upper], staff, upper, xOf, keyAlter, {
+          accState, claim,
+          forceUp: hasLower ? true : null,
+          lightFirstNote: isOpeningBar && upper === keynoteVoice,
+          lightLowHead: piece.keynoteHead === 'low'
+        });
+        if (hasLower) {
+          engraveVoice(ink, keyG, l.voices[lower], staff, lower, xOf, keyAlter, {
+            accState, occupied: claim, forceUp: false, lightFirstNote: false
+          });
+        }
+      });
+
+      x += width;
+      if (i < laid.length - 1) inkLine(ink, x, cfg.treble, x, cfg.bass + 44);
+    });
+
+    // Ties still open run off the right-hand end and are picked up by the next system
+    staves.forEach((staff) => staff.names.forEach((name) => {
+      const open = staff.voices[name] && staff.voices[name].tie;
+      carry[name] = null;
+      if (!open || open.x == null) return;
+      open.ev.heads.filter((head) => open.steps.includes(head.step)).forEach((head) => {
+        const below = open.ev.heads.length > 1 ? head === open.ev.lo : open.ev.stemUp === true;
+        drawTie(ink, open.x + 9, open.x + 34, head.y, below);
+      });
+      carry[name] = open.steps;
+    }));
+  }
+
+  function engravePiece(sectionId) {
+    const sec = SECTION_META[sectionId];
+    const piece = sec && PIECES[sec.piece];
+    if (!piece) return;
+    if (staffMarkEl) staffMarkEl.textContent = piece.mark;
+    if (staffTitleEl) staffTitleEl.textContent = piece.title;
+    const carry = {};
+    SHEET_SYSTEMS.forEach((cfg, i) => engraveSystem(cfg, piece, piece.systems[i], i === 0, carry));
+  }
+
+  buildStaffScaffold();
+
+  /* ------------------------------------------------------------------------
+     7. DOM & Interactive Controller
      ------------------------------------------------------------------------ */
   const piano = new PianoEngine();
   const stringsViz = new StringsVisualizer(document.getElementById('strings-canvas'));
 
   const rootHtml = document.documentElement;
   const diveBody = document.getElementById('dive-body');
+  const diveCard = document.getElementById('dive-card');
   const diveNotePill = document.getElementById('dive-note-pill');
   const diveNoteBurst = document.getElementById('dive-note-burst');
   const fallboardStatus = document.getElementById('fallboard-status');
-
-  const staffNoteGroup = document.getElementById('active-staff-note');
-  const staffLedger = document.getElementById('active-staff-ledger');
-  const staffTempoMark = document.getElementById('staff-tempo-mark');
-  const timeTopTreble = document.getElementById('staff-time-top-treble');
-  const timeBotTreble = document.getElementById('staff-time-bot-treble');
-  const timeTopBass = document.getElementById('staff-time-top-bass');
-  const timeBotBass = document.getElementById('staff-time-bot-bass');
 
   const btnSustain = document.getElementById('btn-sustain');
   const btnTheme = document.getElementById('btn-theme');
@@ -649,11 +1589,94 @@
     }
   });
 
+  const HOME_TITLE = document.title;
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+
   let freePlayLocked = false;
   let activeSongKey = null;
   let songUiTimers = [];
+  let returnFocusEl = null;
 
-  // Bind interactive Claude chip chord, inline Doc clip, and email copy inside panels
+  // Saved preferences (private browsing or blocked storage just falls back to defaults)
+  const prefs = {
+    get(key) {
+      try {
+        return window.localStorage.getItem(`grand-octave:${key}`);
+      } catch (_) {
+        return null;
+      }
+    },
+    set(key, value) {
+      try {
+        window.localStorage.setItem(`grand-octave:${key}`, value);
+      } catch (_) {
+        // Nothing to do: the setting still applies for this visit
+      }
+    }
+  };
+
+  function applyTheme(theme, save) {
+    const isIvory = theme === 'ivory';
+    rootHtml.setAttribute('data-theme', isIvory ? 'ivory' : 'night');
+    if (btnTheme) {
+      btnTheme.setAttribute('aria-pressed', String(isIvory));
+      btnTheme.setAttribute('aria-label', isIvory ? 'Theme: Ivory. Switch to Night' : 'Theme: Night. Switch to Ivory');
+    }
+    if (themeLabel) themeLabel.textContent = isIvory ? 'Ivory' : 'Night';
+    if (save) prefs.set('theme', isIvory ? 'ivory' : 'night');
+  }
+
+  function setMuted(muted, save) {
+    piano.muted = muted;
+    if (muted && activeSongKey) stopSong();
+    if (btnMute) btnMute.setAttribute('aria-pressed', String(!muted));
+    if (muteLabel) muteLabel.textContent = muted ? 'Muted' : 'Sound On';
+    if (save) prefs.set('muted', muted ? '1' : '0');
+  }
+
+  // The Doc clip plays on its own screen over the page, so the music stand never changes size
+  const clipStage = document.getElementById('clip-stage');
+  const clipScreen = document.getElementById('clip-screen');
+  const clipClose = document.getElementById('clip-close');
+  let clipOpener = null;
+  const pageBehindClip = Array.from(document.querySelectorAll('body > header, body > main'));
+
+  const clipIsOpen = () => Boolean(clipStage && !clipStage.hidden);
+
+  function stopDocClip() {
+    if (!clipIsOpen()) return;
+    clipScreen.textContent = ''; // removing the player is what stops the sound
+    clipStage.hidden = true;
+    pageBehindClip.forEach((el) => { el.inert = false; });
+    if (clipOpener && clipOpener.isConnected) clipOpener.focus({ preventScroll: true });
+    clipOpener = null;
+  }
+
+  function openDocClip(videoId, opener) {
+    if (!clipStage || !clipScreen) return;
+    if (activeSongKey) stopSong();
+    clipScreen.innerHTML = `
+      <iframe
+        src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?autoplay=1&rel=0"
+        title="Tony Chen as pianist in Doc Season 3"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowfullscreen
+      ></iframe>
+    `;
+    clipOpener = opener;
+    clipStage.hidden = false;
+    pageBehindClip.forEach((el) => { el.inert = true; }); // keep Tab inside the overlay
+    if (clipClose) clipClose.focus({ preventScroll: true });
+  }
+
+  if (clipStage) {
+    if (clipClose) clipClose.addEventListener('click', stopDocClip);
+    // A click on the dimmed surround closes it too
+    clipStage.addEventListener('click', (e) => {
+      if (e.target === clipStage) stopDocClip();
+    });
+  }
+
   if (diveBody) {
     diveBody.querySelectorAll('.tone-chip').forEach((chip) => {
       chip.addEventListener('click', () => {
@@ -670,21 +1693,7 @@
     });
 
     diveBody.querySelectorAll('[data-play-doc]').forEach((watchBtn) => {
-      watchBtn.addEventListener('click', () => {
-        const videoId = watchBtn.dataset.playDoc || 'UmP8oyt6SbY';
-        const card = watchBtn.closest('.mini-stage-card');
-        if (!card) return;
-        card.innerHTML = `
-          <div class="inline-video-box">
-            <iframe
-              src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?autoplay=1&rel=0"
-              title="Tony Chen as pianist in Doc Season 3"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowfullscreen
-            ></iframe>
-          </div>
-        `;
-      });
+      watchBtn.addEventListener('click', () => openDocClip(watchBtn.dataset.playDoc || 'UmP8oyt6SbY', watchBtn));
     });
 
     diveBody.querySelectorAll('[data-copy-email]').forEach((copyBtn) => {
@@ -711,22 +1720,6 @@
     });
   }
 
-  function updateSheetMusicBackdrop(sec) {
-    if (staffNoteGroup) {
-      staffNoteGroup.setAttribute('transform', `translate(172, ${sec.staffY})`);
-    }
-    if (staffLedger) {
-      staffLedger.style.display = sec.ledger ? 'block' : 'none';
-    }
-    if (staffTempoMark) {
-      staffTempoMark.textContent = sec.tempo;
-    }
-    if (timeTopTreble) timeTopTreble.textContent = sec.timeTop;
-    if (timeBotTreble) timeBotTreble.textContent = sec.timeBot;
-    if (timeTopBass) timeTopBass.textContent = sec.timeTop;
-    if (timeBotBass) timeBotBass.textContent = sec.timeBot;
-  }
-
   function triggerDiveNoteBurst(originEl) {
     if (originEl) {
       const rect = originEl.getBoundingClientRect();
@@ -746,12 +1739,36 @@
     }
   }
 
-  function diveIntoSection(sectionId, originEl = null) {
+  const isDived = () => rootHtml.classList.contains('is-dived');
+
+  /* ------------------------------------------------------------------------
+     8. Sections, Deep Links & Browser History
+        Each section lives at its own address (#stage, #encore...). Opening one
+        from the piano adds a history entry, so Back returns to the piano;
+        hopping between sections replaces it, so Back never walks the tabs.
+     ------------------------------------------------------------------------ */
+  function sectionFromLocation() {
+    let id = '';
+    try {
+      id = decodeURIComponent(window.location.hash.replace(/^#/, '')).toLowerCase();
+    } catch (_) {
+      id = '';
+    }
+    return Object.prototype.hasOwnProperty.call(SECTION_META, id) ? id : null;
+  }
+
+  function showSection(sectionId, opts = {}) {
     const sec = SECTION_META[sectionId];
     if (!sec || !diveBody) return;
+    const wasDived = isDived();
 
-    triggerDiveNoteBurst(originEl);
-    updateSheetMusicBackdrop(sec);
+    stopDocClip();
+    if (activeSongKey === 'score') stopSong();
+    currentSectionId = sectionId;
+    if (opts.burst !== false && !(reducedMotion && reducedMotion.matches)) {
+      triggerDiveNoteBurst(opts.originEl || null);
+    }
+    engravePiece(sectionId);
 
     diveBody.querySelectorAll('.note-panel').forEach((panel) => {
       panel.hidden = panel.dataset.panel !== sectionId;
@@ -762,16 +1779,80 @@
     }
 
     document.querySelectorAll('.note-tab').forEach((tab) => {
-      tab.classList.toggle('is-active', tab.dataset.openSection === sectionId);
+      const active = tab.dataset.openSection === sectionId;
+      tab.classList.toggle('is-active', active);
+      if (active) {
+        tab.setAttribute('aria-current', 'true');
+      } else {
+        tab.removeAttribute('aria-current');
+      }
     });
 
     rootHtml.classList.add('is-dived');
+    document.title = `${sec.title} · Tony Chen`;
+
+    // The tooltip names the piece the button will play
+    if (scorePlayBtn) scorePlayBtn.title = `Hear the opening of ${PIECES[sec.piece].title}`;
+
+    // Arriving from the piano: hand focus to the sheet so keyboard and screen-reader users land in it
+    if (!wasDived && opts.focus !== false && diveCard) {
+      diveCard.focus({ preventScroll: true });
+    }
   }
 
-  function exitDive() {
+  function showPiano() {
+    if (!isDived()) return;
+    stopDocClip();
+    if (activeSongKey === 'score') stopSong();
     rootHtml.classList.remove('is-dived');
+    document.title = HOME_TITLE;
     setTimeout(() => stringsViz.resize(), 80);
+
+    if (returnFocusEl) {
+      returnFocusEl.focus({ preventScroll: true });
+    } else if (document.activeElement && document.activeElement !== document.body) {
+      document.activeElement.blur();
+    }
+    returnFocusEl = null;
   }
+
+  function openSection(sectionId, originEl = null) {
+    if (!SECTION_META[sectionId]) return;
+    const url = `#${sectionId}`;
+    try {
+      if (isDived()) {
+        window.history.replaceState(window.history.state, '', url);
+      } else {
+        window.history.pushState({ fromPiano: true }, '', url);
+      }
+    } catch (_) {
+      // History can be unavailable (some embedded previews); the section still opens
+    }
+    showSection(sectionId, { originEl });
+  }
+
+  function closeSection() {
+    if (!isDived()) return;
+    if (window.history.state && window.history.state.fromPiano) {
+      window.history.back(); // popstate brings the piano back
+      return;
+    }
+    try {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    } catch (_) {
+      // See openSection
+    }
+    showPiano();
+  }
+
+  window.addEventListener('popstate', () => {
+    const sectionId = sectionFromLocation();
+    if (sectionId) {
+      showSection(sectionId, { burst: false });
+    } else {
+      showPiano();
+    }
+  });
 
   function updateFallboardNote(normNote) {
     const clean = CLEAN_NOTE_LABEL[normNote];
@@ -802,7 +1883,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     7. Hardware-Clocked Favorite Piece Playback
+     9. Hardware-Clocked Favorite Piece Playback
      ------------------------------------------------------------------------ */
   function stopSong() {
     songUiTimers.forEach((id) => clearTimeout(id));
@@ -810,9 +1891,31 @@
     piano.cancelScheduledSongVoices();
     activeSongKey = null;
     document.querySelectorAll('.song-btn').forEach((b) => b.classList.remove('is-playing'));
+    setScorePlaying(false);
     if (fallboardStatus) {
       fallboardStatus.textContent = 'CONCERT GRAND';
     }
+  }
+
+  // Run each cue when the audio clock reaches it, not when a wall-clock timer says so.
+  // The first sound after a page load starts the audio engine, which takes a moment before its
+  // clock moves; timers started at the same instant would run ahead and the keys would press early.
+  // `at` is seconds after the moment the notes were scheduled.
+  function followAudioClock(cues) {
+    const ctx = piano.ctx;
+    const queue = cues.slice().sort((a, b) => a.at - b.at);
+    if (!ctx) {
+      queue.forEach((cue) => songUiTimers.push(setTimeout(cue.run, cue.at * 1000)));
+      return;
+    }
+    const base = ctx.currentTime;
+    const id = setInterval(() => {
+      // What is being heard right now lags the clock by the output delay
+      const heard = ctx.currentTime - base - Math.min(0.3, ctx.outputLatency || ctx.baseLatency || 0);
+      while (queue.length && queue[0].at <= heard) queue.shift().run();
+      if (!queue.length) clearInterval(id);
+    }, 16);
+    songUiTimers.push(id);
   }
 
   function toggleSong(songKey) {
@@ -824,6 +1927,9 @@
     if (!song) return;
 
     stopSong();
+    // Asking for a song is asking to hear it: turn the sound back on rather than play silently
+    if (piano.muted) setMuted(false, true);
+
     const songSession = piano.startSongSession();
     activeSongKey = songKey;
 
@@ -835,6 +1941,7 @@
 
     const leadInSec = 0.05;
     let maxEndSec = 0;
+    const cues = [];
 
     // Schedule all audio notes on Web Audio's hardware clock through the stoppable songSession bus
     song.steps.forEach((step) => {
@@ -844,48 +1951,185 @@
       const startSec = leadInSec + step.sec;
       maxEndSec = Math.max(maxEndSec, startSec + step.holdSec);
 
-      const noteOpts = step.legato ? { legato: true, holdSec: step.holdSec } : null;
+      const noteOpts = step.legato
+        ? { legato: true, holdSec: step.holdSec, attackSec: step.attackSec, releaseSec: step.releaseSec }
+        : null;
       piano.playNote(freq, step.vel, startSec, songSession, noteOpts);
 
-      // Sync visual key press & string shimmer
+      // Key press & string shimmer, cued to the same moment as the sound
       const norm = VISIBLE_KEY_NORMALIZE[step.note];
-      const uiTimer = setTimeout(() => {
-        if (norm) {
-          animateVisibleKey(norm, Math.max(150, step.holdSec * 850));
-          stringsViz.strike(STRING_INDEX[norm] || 0, step.vel);
-        } else {
-          stringsViz.strike(12, step.vel * 0.72);
+      cues.push({
+        at: startSec,
+        run: () => {
+          if (norm) {
+            animateVisibleKey(norm, Math.max(150, step.holdSec * 850));
+            stringsViz.strike(STRING_INDEX[norm] || 0, step.vel);
+          } else {
+            stringsViz.strike(12, step.vel * 0.72);
+          }
         }
-      }, startSec * 1000);
-      songUiTimers.push(uiTimer);
+      });
     });
 
-    const endTimer = setTimeout(() => {
-      activeSongKey = null;
-      piano.activeSongSession = null;
-      document.querySelectorAll('.song-btn').forEach((b) => b.classList.remove('is-playing'));
-      if (fallboardStatus) {
-        fallboardStatus.textContent = 'CONCERT GRAND';
+    // The left hand rides the same stoppable bus, softly, with no keys to light
+    if (song.left) {
+      song.left.forEach((step) => {
+        const freq = noteFreq(step.note);
+        if (!freq) return;
+        const startSec = leadInSec + step.sec;
+        maxEndSec = Math.max(maxEndSec, startSec + step.holdSec);
+        piano.playNote(freq, step.vel, startSec, songSession, { legato: true, holdSec: step.holdSec, attackSec: 0.03, releaseSec: 1.3 });
+      });
+    }
+
+    cues.push({
+      at: maxEndSec + 0.6,
+      run: () => {
+        activeSongKey = null;
+        piano.activeSongSession = null;
+        document.querySelectorAll('.song-btn').forEach((b) => b.classList.remove('is-playing'));
+        if (fallboardStatus) {
+          fallboardStatus.textContent = 'CONCERT GRAND';
+        }
       }
-    }, (maxEndSec + 0.6) * 1000);
-    songUiTimers.push(endTimer);
+    });
+    followAudioClock(cues);
   }
 
   /* ------------------------------------------------------------------------
-     8. Event Listeners
+     Playing a section's engraved opening (the Play the score button in the section header)
+     ------------------------------------------------------------------------ */
+  const scorePlayBtn = document.getElementById('score-play');
+  let currentSectionId = null;
+
+  function setScorePlaying(playing) {
+    if (!scorePlayBtn) return;
+    scorePlayBtn.classList.toggle('is-playing', playing);
+    scorePlayBtn.setAttribute('aria-pressed', String(playing));
+    const label = scorePlayBtn.querySelector('span');
+    if (label) label.textContent = playing ? '\u25A0 Stop' : '\u25B6 Play the score';
+  }
+
+  // Turn the same text the engraver draws into timed notes
+  function scoreSteps(piece) {
+    const unit = 60 / (piece.bpm || 100) / 4; // one sixteenth, in seconds
+    const steps = [];
+    const openTies = {};
+    let barStart = 0;
+    let barsLeft = piece.playBars || Infinity; // some excerpts stop at a phrase end before the last engraved bar
+
+    piece.systems.forEach((system) => {
+      const bars = Array.isArray(system) ? system : (system && system.bars) || [];
+      bars.forEach((bar) => {
+        if (barsLeft-- <= 0) return;
+        let barUnits = 0;
+        ['t', 't2', 'b', 'b2'].forEach((name) => {
+          const voice = parseVoice(bar[name]);
+          barUnits = Math.max(barUnits, voice.units);
+          const vel = name === 't' ? 0.5 : 0.36;
+          let graces = [];
+
+          voice.events.forEach((ev) => {
+            if (!ev.heads) return;
+            if (ev.grace) {
+              graces.push(ev);
+              return;
+            }
+            const sec = (barStart + ev.pos) * unit;
+            const holdSec = ev.units * unit;
+
+            graces.forEach((grace, i) => grace.heads.forEach((h) => {
+              steps.push({ freq: pitchFreq(h.letter, h.alter, h.octave), sec: sec - 0.075 * (graces.length - i), vel: vel * 0.8, holdSec: 0.12 });
+            }));
+            graces = [];
+
+            // A note tied from the one before is not struck again: it just lengthens that note
+            const arriving = openTies[name] || {};
+            const leaving = {};
+            ev.heads.forEach((h) => {
+              let step = arriving[h.step];
+              if (step) {
+                step.holdSec += holdSec;
+              } else {
+                step = { freq: pitchFreq(h.letter, h.alter, h.octave), sec, vel, holdSec };
+                steps.push(step);
+              }
+              if (h.tied) leaving[h.step] = step;
+            });
+            openTies[name] = ev.tied ? leaving : null;
+          });
+        });
+        barStart += barUnits;
+      });
+    });
+    return steps;
+  }
+
+  function toggleScore() {
+    if (activeSongKey === 'score') {
+      stopSong();
+      return;
+    }
+    const sec = SECTION_META[currentSectionId];
+    const piece = sec && PIECES[sec.piece];
+    if (!piece) return;
+
+    stopSong();
+    stopDocClip();
+    if (piano.muted) setMuted(false, true);
+
+    const session = piano.startSongSession();
+    activeSongKey = 'score';
+    setScorePlaying(true);
+
+    const leadInSec = 0.25;
+    let maxEndSec = 0;
+    scoreSteps(piece).forEach((step) => {
+      const startSec = leadInSec + step.sec;
+      maxEndSec = Math.max(maxEndSec, startSec + step.holdSec);
+      piano.playNote(step.freq, step.vel, startSec, session, { legato: true, holdSec: step.holdSec, attackSec: 0.025, releaseSec: 1.0 });
+    });
+
+    // Fade the whole excerpt away over its last few seconds instead of stopping dead
+    if (session && piano.ctx) {
+      const now = piano.ctx.currentTime;
+      const fadeSec = Math.min(3.5, Math.max(1.8, maxEndSec * 0.25));
+      [session.dryBus, session.wetBus].forEach((bus) => {
+        bus.gain.setValueAtTime(1, now + Math.max(0, maxEndSec - fadeSec));
+        bus.gain.linearRampToValueAtTime(0.0001, now + maxEndSec + 0.5);
+      });
+    }
+
+    followAudioClock([{
+      at: maxEndSec + 0.8,
+      run: () => {
+        activeSongKey = null;
+        piano.activeSongSession = null;
+        setScorePlaying(false);
+      }
+    }]);
+  }
+
+  if (scorePlayBtn) {
+    scorePlayBtn.addEventListener('click', toggleScore);
+  }
+
+  /* ------------------------------------------------------------------------
+     10. Event Listeners
      ------------------------------------------------------------------------ */
   allKeyBtns.forEach((btn) => {
     btn.addEventListener('click', (e) => {
       if (activeSongKey) stopSong();
       strikeImmediate(btn.dataset.note, 0.80, 240);
 
-      // Release pointer focus so clicking keys never leaves a sticky focus ring
-      if (e.detail > 0) {
-        btn.blur();
-      }
+      // A mouse or touch press gives focus back, so Space stays the sustain pedal;
+      // a keyboard press keeps it, and returns here when the section closes
+      const viaPointer = e.detail > 0;
+      if (viaPointer) btn.blur();
 
       if (!freePlayLocked && btn.dataset.section) {
-        diveIntoSection(btn.dataset.section, btn);
+        returnFocusEl = viaPointer ? null : btn;
+        openSection(btn.dataset.section, btn);
       }
     });
   });
@@ -893,8 +2137,12 @@
   // Physical laptop keyboard (A W S E D F T G Y H U J K): pure musical playing
   const heldKeys = new Set();
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && rootHtml.classList.contains('is-dived')) {
-      exitDive();
+    if (e.key === 'Escape' && clipIsOpen()) {
+      stopDocClip();
+      return;
+    }
+    if (e.key === 'Escape' && isDived()) {
+      closeSection();
       return;
     }
 
@@ -909,7 +2157,7 @@
       return;
     }
 
-    const k = e.key.toLowerCase();
+    const k = (e.key || '').toLowerCase();
     if (heldKeys.has(k)) return;
 
     const btn = keyByShortcut.get(k);
@@ -926,28 +2174,46 @@
       piano.updateMix();
       return;
     }
-    heldKeys.delete(e.key.toLowerCase());
+    heldKeys.delete((e.key || '').toLowerCase());
   });
 
-  // Note Dive music-stand ledge switcher pills
+  // Coming back to the page: wake the sound engine before the first key is pressed
+  const wakeAudio = () => piano.wake();
+  window.addEventListener('focus', wakeAudio);
+  window.addEventListener('pageshow', wakeAudio);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) wakeAudio();
+  });
+  // A press reaches us a moment before the click that plays the note, which is a useful head start
+  document.addEventListener('pointerdown', wakeAudio, { capture: true, passive: true });
+
+  // Leaving the window can swallow a key-up; never leave a note or the pedal stuck
+  window.addEventListener('blur', () => {
+    heldKeys.clear();
+    if (piano.momentaryPedal) {
+      piano.momentaryPedal = false;
+      piano.updateMix();
+    }
+  });
+
+  // Section tabs on the music-stand ledge
   document.querySelectorAll('[data-open-section]').forEach((tab) => {
     tab.addEventListener('click', () => {
-      const secId = tab.dataset.openSection;
       const tabNote = tab.dataset.tabNote;
       if (tabNote) strikeImmediate(tabNote, 0.74, 220);
-      diveIntoSection(secId, tab);
+      openSection(tab.dataset.openSection, tab);
     });
   });
 
   if (btnExitDive) {
-    btnExitDive.addEventListener('click', () => exitDive());
+    btnExitDive.addEventListener('click', () => closeSection());
   }
 
   const brandHome = document.getElementById('brand-home-link');
   if (brandHome) {
     brandHome.addEventListener('click', (e) => {
       e.preventDefault();
-      exitDive();
+      closeSection();
     });
   }
 
@@ -970,22 +2236,12 @@
 
   if (btnTheme) {
     btnTheme.addEventListener('click', () => {
-      const next = rootHtml.getAttribute('data-theme') === 'ivory' ? 'night' : 'ivory';
-      rootHtml.setAttribute('data-theme', next);
-      const isIvory = next === 'ivory';
-      btnTheme.setAttribute('aria-pressed', String(isIvory));
-      if (themeLabel) themeLabel.textContent = isIvory ? 'Ivory' : 'Night';
+      applyTheme(rootHtml.getAttribute('data-theme') === 'ivory' ? 'night' : 'ivory', true);
     });
   }
 
   if (btnMute) {
-    btnMute.addEventListener('click', () => {
-      piano.muted = !piano.muted;
-      if (piano.muted && activeSongKey) stopSong();
-      const soundOn = !piano.muted;
-      btnMute.setAttribute('aria-pressed', String(soundOn));
-      if (muteLabel) muteLabel.textContent = soundOn ? 'Sound On' : 'Muted';
-    });
+    btnMute.addEventListener('click', () => setMuted(!piano.muted, true));
   }
 
   document.querySelectorAll('.song-btn').forEach((btn) => {
@@ -993,4 +2249,241 @@
       toggleSong(btn.dataset.song);
     });
   });
+
+  /* ------------------------------------------------------------------------
+     11. Rehearsal List & Song Requests (data/setlist.json)
+         Nothing a visitor types is ever shown on the site. A request is only
+         sent to Tony; it joins the public list when he adds it to the JSON
+         file himself, which is the approval step.
+     ------------------------------------------------------------------------ */
+  const practiceList = document.getElementById('practice-list');
+  const requestList = document.getElementById('request-list');
+  const requestForm = document.getElementById('request-form');
+  const requestStatus = document.getElementById('request-status');
+
+  const requestInbox = { endpoint: '', accessKey: '', email: 'tony.chen.swe@gmail.com' };
+  const REQUEST_TAGS = { played: 'Played', learning: 'Learning', queued: 'Queued' };
+
+  const tidy = (value, max) => String(value == null ? '' : value).replace(/\s+/g, ' ').trim().slice(0, max);
+
+  // Only plain https links from the data file become links
+  function safeLink(value) {
+    try {
+      const url = new URL(String(value));
+      return url.protocol === 'https:' ? url.href : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function setlistRow({ title, sub, tag, link }) {
+    const li = document.createElement('li');
+    li.className = 'setlist-item';
+
+    const main = document.createElement('span');
+    main.className = 'setlist-main';
+    const href = link ? safeLink(link) : null;
+    const titleEl = document.createElement(href ? 'a' : 'span');
+    titleEl.className = 'setlist-title';
+    titleEl.textContent = title;
+    if (href) {
+      titleEl.href = href;
+      titleEl.target = '_blank';
+      titleEl.rel = 'noopener noreferrer';
+    }
+    main.appendChild(titleEl);
+    if (sub) {
+      const subEl = document.createElement('span');
+      subEl.className = 'setlist-sub';
+      subEl.textContent = sub;
+      main.appendChild(subEl);
+    }
+    li.appendChild(main);
+
+    if (tag) {
+      const tagEl = document.createElement('span');
+      tagEl.className = 'setlist-tag';
+      tagEl.textContent = tag;
+      li.appendChild(tagEl);
+    }
+    return li;
+  }
+
+  function fillSetlist(listEl, rows) {
+    if (!listEl || !rows.length) return; // keep the built-in empty message
+    listEl.textContent = '';
+    rows.forEach((row) => listEl.appendChild(setlistRow(row)));
+  }
+
+  function renderSetlist(data) {
+    const practicing = Array.isArray(data.practicing) ? data.practicing : [];
+    fillSetlist(practiceList, practicing
+      .map((p) => ({ title: tidy(p.title, 90), sub: tidy(p.composer, 70), tag: tidy(p.stage, 24), link: p.link }))
+      .filter((row) => row.title));
+
+    // Newest request first: the file is added to at the end
+    const requests = (Array.isArray(data.requests) ? data.requests : []).slice().reverse();
+    const requestCount = document.getElementById('request-count');
+    if (requestCount && requests.length) requestCount.textContent = `\u00B7 ${requests.length}`;
+    fillSetlist(requestList, requests
+      .map((r) => {
+        const artist = tidy(r.artist, 70);
+        const from = tidy(r.from, 40);
+        return {
+          title: tidy(r.song, 90),
+          sub: [artist, from ? `requested by ${from}` : ''].filter(Boolean).join(' · '),
+          tag: REQUEST_TAGS[String(r.status || 'queued').toLowerCase()] || REQUEST_TAGS.queued,
+          link: r.link
+        };
+      })
+      .filter((row) => row.title));
+
+    if (typeof data.requestEndpoint === 'string' && safeLink(data.requestEndpoint)) {
+      requestInbox.endpoint = safeLink(data.requestEndpoint);
+    }
+    // Some form services (Web3Forms, for one) identify the inbox by a key sent with the request
+    if (typeof data.requestAccessKey === 'string') requestInbox.accessKey = tidy(data.requestAccessKey, 80);
+    if (typeof data.requestEmail === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.requestEmail)) {
+      requestInbox.email = data.requestEmail;
+    }
+  }
+
+  fetch('data/setlist.json', { cache: 'no-cache' })
+    .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+    .then(renderSetlist)
+    .catch(() => {
+      // Opened straight from disk or the file is missing: the empty messages stay
+    });
+
+  if (requestForm) {
+    const say = (text) => {
+      if (requestStatus) requestStatus.textContent = text;
+    };
+
+    // One request a day per browser. This is a courtesy limit, not security: it stops casual
+    // repeat-sending. The real safeguards are that nothing is published without approval,
+    // the bot trap field, and the form service's own spam filtering.
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    const sentRecently = () => Date.now() - Number(prefs.get('last-request') || 0) < DAY_MS;
+    const markSent = () => prefs.set('last-request', String(Date.now()));
+    const THANKS = 'Thank you! I look forward to playing your piece :)';
+
+    let sending = false;
+
+    requestForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (sending) return; // one at a time, however the form was submitted
+      const songInput = requestForm.elements.song;
+      const song = tidy(songInput.value, 80);
+      const artist = tidy(requestForm.elements.artist.value, 60);
+      const from = tidy(requestForm.elements.from.value, 40);
+
+      if (!song) {
+        songInput.setAttribute('aria-invalid', 'true');
+        songInput.focus();
+        say('Tell me the song first.');
+        return;
+      }
+      songInput.removeAttribute('aria-invalid');
+
+      // A filled trap field means a bot: accept it quietly and send nothing
+      if (requestForm.elements.confirm_request.value) {
+        requestForm.reset();
+        say(THANKS);
+        return;
+      }
+
+      if (sentRecently()) {
+        say('Perfection takes practice. Yours is on the stand. Come back tomorrow \u{1FAE1}');
+        return;
+      }
+
+      // Safety net: hand the request to the visitor's email app, addressed to Tony
+      const openEmail = () => {
+        const subject = `Song request: ${song}`;
+        const body = [`Song: ${song}`, artist ? `Artist: ${artist}` : '', from ? `From: ${from}` : ''].filter(Boolean).join('\n');
+        window.location.href = `mailto:${requestInbox.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      };
+
+      if (!requestInbox.endpoint) {
+        openEmail();
+        say('Your email app should open with the request filled in. Send it to finish; it joins the program once I approve it.');
+        return;
+      }
+
+      const button = requestForm.querySelector('button[type="submit"]');
+      sending = true;
+      if (button) button.disabled = true;
+      say('Sending...');
+
+      // Sent as an ordinary form post, which is the format the form service accepts
+      const fields = new URLSearchParams({
+        song,
+        artist: artist || '(not given)',
+        from: from || '(anonymous)',
+        _subject: `Song request: ${song}`,
+        _template: 'table'
+      });
+      if (requestInbox.accessKey) fields.set('access_key', requestInbox.accessKey);
+
+      const chime = () => {
+        piano.playNote(523.25, 0.58, 0, null);
+        piano.playNote(659.25, 0.64, 0.11, null);
+      };
+
+      // The service delivers reliably but can take up to a minute to say so. The request keeps
+      // going in the background (even if the visitor leaves the page); the visitor only waits
+      // a few seconds before being thanked. The button stays disabled while it is being sent,
+      // and after that the one-a-day limit takes over.
+      let settled = false;
+      const finish = (text) => {
+        settled = true;
+        sending = false;
+        requestForm.reset();
+        markSent();
+        say(text);
+        chime();
+        if (button) button.disabled = false;
+      };
+      const patience = setTimeout(() => {
+        if (!settled) finish(THANKS);
+      }, 6000);
+
+      fetch(requestInbox.endpoint, { method: 'POST', headers: { Accept: 'application/json' }, body: fields, keepalive: true })
+        .then(async (res) => {
+          const reply = await res.json().catch(() => ({}));
+          if (!res.ok || String(reply.success) === 'false') throw new Error(String(res.status));
+          clearTimeout(patience);
+          if (!settled) finish(THANKS);
+        })
+        .catch(() => {
+          clearTimeout(patience);
+          // The service refused it: undo the daily limit and put the request back so nothing is lost
+          prefs.set('last-request', '0');
+          sending = false;
+          if (button) button.disabled = false;
+          if (settled) {
+            requestForm.elements.song.value = song;
+            requestForm.elements.artist.value = artist;
+            requestForm.elements.from.value = from;
+            say("That request didn't go through after all. Please send it again, or use Copy Email under Encore.");
+            return;
+          }
+          settled = true;
+          openEmail();
+          say("The request service didn't accept it, so your email app should open with it filled in instead.");
+        });
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     12. Start-Up: restore saved settings, then open a deep-linked section
+     ------------------------------------------------------------------------ */
+  applyTheme(rootHtml.getAttribute('data-theme'), false);
+  setMuted(prefs.get('muted') === '1', false);
+
+  const initialSection = sectionFromLocation();
+  if (initialSection) {
+    showSection(initialSection, { burst: false, focus: false });
+  }
 })();

@@ -1,6 +1,80 @@
 # Tony Chen | The Grand Octave (`tonychen11.github.io`)
 
-Personal website built from scratch with semantic HTML, bespoke CSS, an engraved SVG sheet-music Note Dive stage, and a zero-dependency Web Audio Concert Grand synthesizer.
+Personal website built from scratch with semantic HTML, bespoke CSS, an engraved SVG sheet-music Note Dive stage, and a zero-dependency Web Audio Concert Grand synthesizer. No build step: serve the folder with any static server (for example `python -m http.server`). Opening `index.html` straight from disk works for the piano, but the lists stay empty and requests go to email.
 
-- **Playable Octave (`C` to `C`)**: Press a labeled note to dive into its score, or play freely using laptop keys (`A W S E D F T G Y H U J K`).
-- **My Fav Pieces**: Hardware-clocked legato right-hand melodies for *Mia & Sebastian's Theme*, *Fly Me to the Moon*, and Chopin's *Nocturne in E-flat Major (Op. 9 No. 2)*.
+- **Playable Octave (`C` to `C`)**: Press a labeled note to dive into its section, or play freely using laptop keys (`A W S E D F T G Y H U J K`). Hold Space for the sustain pedal.
+- **My Fav Pieces**: Hardware-clocked right-hand melodies for *Mia & Sebastian's Theme* (quarter note = 76), *Fly Me to the Moon*, and the chorus of *Just the Way You Are* (F major, 109 BPM).
+- **Left hand**: each piece has a soft left-hand accompaniment that is heard but not shown.
+- **Hear the score**: the "Play the score" button at the top of any section plays that section's engraved opening once.
+- **Deep links**: Every section has its own address (`#overture`, `#stage`, `#repertoire`, `#etudes`, `#roots`, `#encore`, `#rehearsal`, `#coda`). The browser's Back button and Esc return to the piano.
+- **Remembered settings**: Theme (Night or Ivory) and mute are saved in the browser.
+
+## The score behind each section
+
+Each section's backdrop is the real opening of a piece that starts on that section's note. The first note is lit.
+
+| Key | Section | Piece |
+| --- | --- | --- |
+| C | Overture | J. S. Bach, Prelude in C major, BWV 846 |
+| D | Stage | J. Strauss II, The Blue Danube, Op. 314 |
+| E | Repertoire | L. van Beethoven, Für Elise, WoO 59 |
+| F | Etudes | C. Debussy, Clair de lune |
+| G | Roots | W. A. Mozart, Eine kleine Nachtmusik, K. 525 |
+| A | Encore | N. Paganini, Caprice No. 24 in A minor |
+| B | Rehearsal | W. A. Mozart, Rondo alla turca, K. 331 |
+| C | Coda | W. A. Mozart, Sonata in C major, K. 545 |
+
+The notes live as plain text in the `PIECES` table in `js/app.js` and are drawn by a small engraver in the same file, so changing a piece means editing a few strings. Notes were checked against the Mutopia Project and Humdrum editions. The Bach prelude is written as one running line of sixteenths rather than the original three voices.
+
+## Rehearsal list and song requests
+
+Both live in `data/setlist.json`, so updating them is a small edit and a push.
+
+```json
+{
+  "requestEndpoint": "https://formsubmit.co/ajax/1b492cde06bc4decd3ae92ad44e37309",
+  "requestAccessKey": "",
+  "requestEmail": "tony.chen.swe@gmail.com",
+  "practicing": [
+    { "title": "Who's Lovin' You", "composer": "The Jackson 5", "stage": "Practicing" }
+  ],
+  "requests": [
+    { "song": "River Flows in You", "artist": "Yiruma", "from": "Sam", "status": "queued" }
+  ]
+}
+```
+
+- `practicing`: what shows under **B · Rehearsal**. `stage` is free text (for example Sight-reading, Learning, Polishing, Performance ready). An optional `link` (https only) makes the title clickable.
+- `requests`: what shows under **C · Coda**. `status` is `queued`, `learning` or `played`; add a `link` to the video once it is played.
+
+To publish a request without editing the file by hand:
+
+```
+python tools/add_request.py "Baby" "Justin Bieber" --from "Sam"
+```
+
+Run it again with `--status learning`, or `--played https://...` to mark it played and link the video. Then commit and push `data/setlist.json`.
+
+### How approval works
+
+Nothing a visitor types is ever displayed. The form only sends the request to you. A request becomes public when you add it to `requests` in `data/setlist.json` yourself, so anything inappropriate simply never gets added.
+
+Requests are sent through [FormSubmit](https://formsubmit.co), which is free and needs no account. `requestEndpoint` is `https://formsubmit.co/ajax/` followed by the private ID FormSubmit emailed after activation, so the inbox address is not in the form's link. (The same address is still public as the contact email under Encore and as the fallback in `requestEmail`.)
+
+- **Activation:** FormSubmit confirms each new site by email. After going live, send one test request from the live site and click the link if a new confirmation arrives.
+- **Slow replies:** FormSubmit delivers reliably but can take up to a minute to confirm. The form thanks the visitor after six seconds and lets the request finish in the background.
+- **Safety net:** if the service rejects a request straight away, or `requestEndpoint` is left empty, the form opens the visitor's email app with the request filled in, addressed to `requestEmail`. If a rejection arrives after the visitor has been thanked, the form puts the request back and asks them to send it again.
+- **One a day:** each browser can send one request every 24 hours. This is a courtesy limit that stops casual repeat-sending; it is not security. The real safeguards are the approval step, a hidden bot-trap field, and FormSubmit's own spam filtering.
+- **Switching service:** any service that accepts an ordinary form POST works. Put its URL in `requestEndpoint`; if it needs a key in the request (Web3Forms does), put that in `requestAccessKey`.
+
+## Link preview image
+
+`assets/og-image.jpg` is a picture of the landing page, so it shows the name and the song buttons. Rebuild it whenever those change:
+
+```
+python tools/make_og_image.py
+```
+
+## Before going live
+
+`index.html` points the link-preview image at `https://tonychen11.github.io/assets/og-image.jpg`. If the site is served from a different address (for example `tonychen11.github.io/grand-octave/`), update that `og:image` URL to match.
