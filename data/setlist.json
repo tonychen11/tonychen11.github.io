@@ -14,6 +14,18 @@
       "status": "queued",
       "artist": "Justin Bieber",
       "from": "😉"
+    },
+    {
+      "song": "Golden Hour",
+      "status": "queued",
+      "artist": "JVKE",
+      "from": "Josh and Jon"
+    },
+    {
+      "song": "月亮代表我的心",
+      "status": "queued",
+      "artist": "Teresa Teng",
+      "from": "Mom"
     }
   ]
 }

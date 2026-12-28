@@ -430,15 +430,15 @@
      soundtrack: about 18 seconds for the eight bars. Each run lingers on its first eighth, moves
      ahead through the middle, and broadens into the long note, which is held about a third longer
      than the bar before it. Beats are eighth notes; a two-bar unit is twelve of them. */
-  const MIA_EIGHTH = 60 / 76 / 2;                              // an eighth at the printed tempo, used for the ending
+  const MIA_EIGHTH = 60 / 76 / 2;                              // an eighth at the printed tempo (sets the left hand's note lengths)
   const MIA_RUN_SEC = [0.40, 0.35, 0.33, 0.32, 0.31, 0.43];    // gap after each of the six eighths in a run
   const MIA_HELD_SEC = 2.72;                                   // the dotted-half bar that follows
   const miaBeatStart = [0];
-  for (let b = 0; b < 36; b++) {
+  for (let b = 0; b < 48; b++) {
     miaBeatStart.push(miaBeatStart[b] + (b % 12 < 6 ? MIA_RUN_SEC[b % 12] : MIA_HELD_SEC / 6));
   }
-  // The last phrase (beat 36 on) keeps its own written-out slowdown
-  const miaSecAt = (beat) => (beat < 36 ? miaBeatStart[Math.round(beat)] : miaBeatStart[36] + (beat - 36) * MIA_EIGHTH);
+  // All four phrases, the last included, are shaped the same way: no extra slowing at the end
+  const miaSecAt = (beat) => miaBeatStart[Math.round(beat)];
 
   function buildLaLaLandLeft() {
     // The left hand from the published piano solo: a held bass note on beat 1, then the
@@ -450,9 +450,8 @@
       [18, 'A2', 5.6, 0.34], [20, 'G#3', 2, 0.23], [22, 'F#3', 2, 0.23],   // bar 4
       [24, 'A2', 5.6, 0.34], [26, 'E3 G#3', 2, 0.22], [28, 'E3', 2, 0.22], // bar 5
       [30, 'B2', 5.6, 0.34], [32, 'A3', 2, 0.23], [34, 'B3', 2, 0.23],     // bar 6
-      // The last two bars follow the melody as it slows
-      [36, 'E3', 6.5, 0.32], [38.09, 'A3 D4', 4.6, 0.21],                  // bar 7
-      [42.82, 'A2', 6, 0.28], [44.95, 'E3 G#3', 4, 0.18]                    // bar 8
+      [36, 'E3', 6.5, 0.32], [38, 'A3 D4', 4, 0.21],                     // bar 7
+      [42, 'A2', 6, 0.28], [44, 'E3 G#3', 4, 0.18]                          // bar 8
     ], MIA_EIGHTH, miaSecAt);
   }
 
@@ -498,24 +497,26 @@
 
       // Bar 7-8 (descending from B4 with expressive ritardando & fade-off)
       { note: 'B4',  beat: 36.00, vel: 0.76, hold: 0.34 },
-      { note: 'A4',  beat: 37.03, vel: 0.71, hold: 0.35 },
-      { note: 'G#4', beat: 38.09, vel: 0.67, hold: 0.37 },
-      { note: 'A4',  beat: 39.19, vel: 0.64, hold: 0.40 },
-      { note: 'G#4', beat: 40.33, vel: 0.55, hold: 0.44 },
-      { note: 'F#4', beat: 41.53, vel: 0.45, hold: 0.52 },
-      { note: 'C#4', beat: 42.82, vel: 0.34, hold: 1.75 }
+      { note: 'A4',  beat: 37.00, vel: 0.71, hold: 0.35 },
+      { note: 'G#4', beat: 38.00, vel: 0.67, hold: 0.37 },
+      { note: 'A4',  beat: 39.00, vel: 0.64, hold: 0.40 },
+      { note: 'G#4', beat: 40.00, vel: 0.55, hold: 0.44 },
+      { note: 'F#4', beat: 41.00, vel: 0.45, hold: 0.52 },
+      { note: 'C#4', beat: 42.00, vel: 0.34, hold: 1.75 }
     ];
     // Pedalled legato: each eighth is held well into the next one, every note starts with a softer
     // touch and rings on after release, so the line sings instead of stepping. Notes and timing are untouched.
     // Rubato comes from miaSecAt (below the songs): the run notes are held half as long again as
     // the gap to the next one, so they overlap; the long notes last their whole bar.
     return raw.map((s) => {
-      const inRubato = s.beat < 36;
+      const inRubato = true; // every phrase, the last included
       const spot = s.beat % 12;
+      // A little more legato: each run note is held three quarters of the way through the next
+      // (it was half), with a slightly softer start. The ring after release is unchanged.
       const holdSec = inRubato
-        ? (spot < 6 ? MIA_RUN_SEC[spot] * 1.5 : MIA_HELD_SEC)
+        ? (spot < 6 ? MIA_RUN_SEC[spot] * 1.75 : MIA_HELD_SEC)
         : s.hold * holdScale * (s.hold < 0.6 ? 1.45 : 1.05);
-      return { note: s.note, sec: miaSecAt(s.beat), vel: s.vel, holdSec, legato: true, attackSec: 0.04, releaseSec: 1.6 };
+      return { note: s.note, sec: miaSecAt(s.beat), vel: s.vel * 0.84, holdSec, legato: true, attackSec: 0.05, releaseSec: 1.6 }; // played a little softer
     });
   }
 
@@ -565,12 +566,12 @@
       { note: 'F4',  beat: 22.00, vel: 0.70, hold: 0.40 },
       { note: 'A4',  beat: 23.00, vel: 0.72, hold: 0.40 },
 
-      // Bar 7-8: "Ju-pi-ter and Mars" (gentle slowdown & fade-off)
+      // Bar 7-8: "Ju-pi-ter and Mars" (in time, getting softer)
       { note: 'G#4', beat: 24.00, vel: 0.70, hold: 0.66 },
-      { note: 'F4',  beat: 25.58, vel: 0.60, hold: 0.22 },
-      { note: 'E4',  beat: 26.10, vel: 0.54, hold: 0.44 },
-      { note: 'D4',  beat: 27.20, vel: 0.45, hold: 0.48 },
-      { note: 'C4',  beat: 28.45, vel: 0.35, hold: 1.50 }
+      { note: 'F4',  beat: 25.54, vel: 0.60, hold: 0.22 },
+      { note: 'E4',  beat: 26.00, vel: 0.54, hold: 0.44 },
+      { note: 'D4',  beat: 27.00, vel: 0.45, hold: 0.48 },
+      { note: 'C4',  beat: 28.00, vel: 0.35, hold: 1.50 }
     ];
     return raw.map((s) => ({ note: s.note, sec: s.beat * q, vel: s.vel, holdSec: s.hold }));
   }
@@ -606,12 +607,12 @@
       { note: 'A4',  beat: 18.5, dur: 1.0, vel: 0.79 }, // tied over the barline
       { note: 'G4',  beat: 19.5, dur: 2.0, vel: 0.74 },
 
-      // "Just the way you are" (gentle slowdown & fade-off; in strict time these fall on 22.5 to 26.5)
-      { note: 'Bb4', beat: 22.50, dur: 1.05, vel: 0.80 },
-      { note: 'A4',  beat: 23.56, dur: 1.10, vel: 0.72 },
-      { note: 'F4',  beat: 24.68, dur: 1.20, vel: 0.64 },
-      { note: 'G4',  beat: 25.90, dur: 1.35, vel: 0.56 },
-      { note: 'F4',  beat: 27.25, dur: 3.00, vel: 0.44 }
+      // "Just the way you are" (in time, getting softer)
+      { note: 'Bb4', beat: 22.5, dur: 1.0, vel: 0.80 },
+      { note: 'A4',  beat: 23.5, dur: 1.0, vel: 0.72 },
+      { note: 'F4',  beat: 24.5, dur: 1.0, vel: 0.64 },
+      { note: 'G4',  beat: 25.5, dur: 1.0, vel: 0.56 },
+      { note: 'F4',  beat: 26.5, dur: 3.0, vel: 0.44 }
     ];
     return raw.map((s) => ({ note: s.note, sec: s.beat * q, vel: s.vel, holdSec: s.dur * q * 0.96, legato: true }));
   }
@@ -641,8 +642,8 @@
       [12,    'C3',       3.6, 0.40], [14,    'E3 B3',  1.8, 0.29],  // Cmaj7
       [16,    'F2',       3.6, 0.40], [18,    'E3 A3',  1.8, 0.29],  // Fmaj7
       [20,    'B2',       3.6, 0.40], [22,    'D3 A3',  1.8, 0.29],  // Bm7b5
-      [24,    'E3',       4.0, 0.38], [26.10, 'G#3 D4', 2.2, 0.27],  // E7, following the melody's slowdown
-      [28.45, 'A2 E3 G3', 3.4, 0.30]                                 // Am7
+      [24,    'E3',       4.0, 0.38], [26,    'G#3 D4', 1.8, 0.27],  // E7
+      [28,    'A2 E3 G3', 3.4, 0.30]                                 // Am7
     ], q);
   }
 
@@ -662,10 +663,8 @@
       [0, 'F2', 3, 0.4], [1, 'C3', 1, 0.32], [2, 'A3', 1, 0.33], // the end of the bar the melody enters in
       ...bar(3, 'F2', 'C3', 'A3'), ...bar(7, 'F2', 'C3', 'A3'),
       ...bar(11, 'D2', 'A2', 'F3'), ...bar(15, 'D2', 'A2', 'F3'),
-      ...bar(19, 'Bb2', 'F3', 'D4'),
-      // From here the melody slows; the left hand follows it
-      [23.03, 'Bb2', 4.2, 0.4], [23.56, 'F3', 1.6, 0.3], [25.29, 'D4', 1.2, 0.3], [26.58, 'F3', 1.2, 0.27],
-      [27.9, 'F2', 3.6, 0.36], [28.0, 'C3', 3.5, 0.27], [28.1, 'A3', 3.4, 0.27]
+      ...bar(19, 'Bb2', 'F3', 'D4'), ...bar(23, 'Bb2', 'F3', 'D4'),
+      [27, 'F2', 3.6, 0.36], [27.1, 'C3', 3.5, 0.27], [27.2, 'A3', 3.4, 0.27] // the last chord, rolled
     ], q);
   }
 
@@ -674,7 +673,7 @@
       title: "Mia & Sebastian's Theme",
       steps: buildLaLaLand(),
       left: buildLaLaLandLeft(),
-      tone: { brightness: 1.25, hammer: 2.5 } // legato, but opened up a little so it is not dull
+      tone: { brightness: 1.25, hammer: 1.1 } // legato, opened up a little so it is not dull, with almost no knock
     },
     flymoon: {
       title: 'Fly Me to the Moon',
@@ -1819,6 +1818,56 @@
     return Object.prototype.hasOwnProperty.call(SECTION_META, id) ? id : null;
   }
 
+  // Turning the page on the stand. The new page is already in place underneath; a copy of
+  // the page being left is peeled off it by a fold of paper that travels slowly across,
+  // the way a sheet bends over when it is turned. Nothing else on the stand moves.
+  // forward = towards a later section (the page turns over to the left).
+  let pendingLeafFit = null;
+  function turnPageAway(forward) {
+    if (!diveCard || !diveCard.parentElement) return;
+    diveCard.parentElement.querySelectorAll('.page-leaf').forEach((old) => old.remove());
+
+    const sheet = diveCard.cloneNode(true);
+    sheet.removeAttribute('id');
+    sheet.removeAttribute('tabindex');
+    sheet.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+    sheet.classList.add('page-leaf-sheet');
+
+    const fold = document.createElement('span');
+    fold.className = 'page-leaf-fold';
+
+    const leaf = document.createElement('div');
+    leaf.className = `page-leaf ${forward ? 'turns-forward' : 'turns-back'}`;
+    leaf.setAttribute('aria-hidden', 'true');
+    leaf.inert = true;
+    const from = { left: diveCard.offsetLeft, top: diveCard.offsetTop, right: diveCard.offsetLeft + diveCard.offsetWidth, bottom: diveCard.offsetTop + diveCard.offsetHeight };
+    const place = (box) => {
+      leaf.style.left = `${box.left}px`;
+      leaf.style.top = `${box.top}px`;
+      leaf.style.width = `${box.right - box.left}px`;
+      leaf.style.height = `${box.bottom - box.top}px`;
+    };
+    place(from);
+    leaf.append(sheet, fold);
+    diveCard.parentElement.appendChild(leaf);
+
+    // Pages differ in size (Coda is the tallest). Once the new page is in, the leaf grows to
+    // cover whichever of the two is bigger, so the fold always runs the full page.
+    pendingLeafFit = () => {
+      if (!leaf.isConnected) return;
+      place({
+        left: Math.min(from.left, diveCard.offsetLeft),
+        top: Math.min(from.top, diveCard.offsetTop),
+        right: Math.max(from.right, diveCard.offsetLeft + diveCard.offsetWidth),
+        bottom: Math.max(from.bottom, diveCard.offsetTop + diveCard.offsetHeight)
+      });
+    };
+
+    const done = () => leaf.remove();
+    fold.addEventListener('animationend', done);
+    setTimeout(done, 1800); // in case the animation never runs (a hidden tab, say)
+  }
+
   function showSection(sectionId, opts = {}) {
     const sec = SECTION_META[sectionId];
     if (!sec || !diveBody) return;
@@ -1826,6 +1875,13 @@
 
     stopDocClip();
     if (activeSongKey === 'score') stopSong(); // playing or paused
+
+    // Between two sections, and with motion allowed, the outgoing page turns away
+    const order = Object.keys(SECTION_META);
+    if (wasDived && currentSectionId && currentSectionId !== sectionId && opts.burst !== false
+        && !(reducedMotion && reducedMotion.matches)) {
+      turnPageAway(order.indexOf(sectionId) > order.indexOf(currentSectionId));
+    }
     currentSectionId = sectionId;
     if (opts.burst !== false && !(reducedMotion && reducedMotion.matches)) {
       triggerDiveNoteBurst(opts.originEl || null);
@@ -1835,6 +1891,11 @@
     diveBody.querySelectorAll('.note-panel').forEach((panel) => {
       panel.hidden = panel.dataset.panel !== sectionId;
     });
+    if (pendingLeafFit) {
+      pendingLeafFit();
+      requestAnimationFrame(pendingLeafFit); // again once the new page has been laid out and filled
+      setTimeout(pendingLeafFit, 120);
+    }
 
     if (diveNotePill) {
       diveNotePill.textContent = `${sec.note} · ${sec.title}`;
@@ -2191,7 +2252,9 @@
       steps.push({ sec, freq, vel: step.vel, opts: Object.assign({ legato: true, holdSec: step.holdSec, attackSec: 0.03, releaseSec: 1.3 }, song.leftTouch) });
     });
 
-    if (!startPlayer(songKey, steps, cues, { endSec: maxEndSec + 0.6 })) return;
+    // Fade out over the last seconds, the same length of fade as the section pieces
+    const fadeSec = Math.min(3.5, Math.max(1.8, maxEndSec * 0.25));
+    if (!startPlayer(songKey, steps, cues, { endSec: maxEndSec + 0.6, fadeSec })) return;
 
     const btn = document.querySelector(`.song-btn[data-song="${songKey}"]`);
     if (btn) btn.classList.add('is-playing');
@@ -2550,7 +2613,17 @@
       return;
     }
 
-    if (e.code === 'Space' && tag !== 'BUTTON' && tag !== 'A') {
+    // A button that only kept focus from a mouse click or tap (Sustain, say) lets go of it as
+    // soon as the keyboard is used to play, so Space is the pedal again and no ring lingers
+    let onControl = tag === 'BUTTON' || tag === 'A';
+    if (onControl && document.activeElement === pointerFocused
+        && (e.code === 'Space' || keyByShortcut.has((e.key || '').toLowerCase()))) {
+      document.activeElement.blur();
+      pointerFocused = null;
+      onControl = false;
+    }
+
+    if (e.code === 'Space' && !onControl) {
       e.preventDefault();
       piano.momentaryPedal = true;
       piano.updateMix();
@@ -2629,15 +2702,15 @@
 
   modeBtns.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
 
-  if (btnSustain) {
-    btnSustain.addEventListener('click', () => {
-      piano.sustain = !piano.sustain;
-      piano.updateMix();
-      btnSustain.setAttribute('aria-pressed', String(piano.sustain));
-      const sustainLabel = document.getElementById('sustain-label');
-      if (sustainLabel) sustainLabel.textContent = piano.sustain ? 'Sustain: On' : 'Sustain: Off';
-    });
+  function setSustain(on) {
+    piano.sustain = on;
+    if (btnSustain) btnSustain.setAttribute('aria-pressed', String(on));
+    const sustainLabel = document.getElementById('sustain-label');
+    if (sustainLabel) sustainLabel.textContent = on ? 'Sustain: On' : 'Sustain: Off';
+    piano.updateMix();
   }
+
+  if (btnSustain) btnSustain.addEventListener('click', () => setSustain(!piano.sustain));
 
   if (btnTheme) {
     btnTheme.addEventListener('click', () => {

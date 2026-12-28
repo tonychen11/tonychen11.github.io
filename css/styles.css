@@ -597,23 +597,37 @@ img {
   overflow: hidden;
 }
 
+/* The piano and the music stand share the same spot on the stage */
+.concert-stage > .container {
+  position: relative;
+}
+
 .piano-home-stage {
   transform-origin: var(--dive-origin-x) 58%;
   transition:
     transform 0.52s var(--ease-out-expo),
     opacity 0.38s ease,
-    filter 0.42s ease;
+    filter 0.42s ease,
+    visibility 0s;
 }
 
+/* Diving in: the piano swells and dissolves exactly where it stands (centred in the same
+   place the stand appears), and only stops being visible once the fade is over */
 .is-dived .piano-home-stage {
   opacity: 0;
-  transform: scale(1.13) translateY(26px);
+  transform: scale(1.1);
   filter: blur(5px);
   pointer-events: none;
   position: absolute;
-  left: 0;
-  right: 0;
+  inset: 0 1.35rem;
+  margin: auto;
+  height: fit-content;
   visibility: hidden;
+  transition:
+    transform 0.52s var(--ease-out-expo),
+    opacity 0.38s ease,
+    filter 0.42s ease,
+    visibility 0s linear 0.45s;
 }
 
 .stage-intro {
@@ -1881,6 +1895,70 @@ a.setlist-title:hover {
   font-family: var(--font-mono);
   font-size: 0.58rem;
   color: rgba(214, 178, 120, 0.8);
+}
+
+/* Turning the page. The new page is already on the stand; a copy of the old one sits on top
+   and is peeled away by a fold that travels across it: the old page is cut off at the fold,
+   and a band of the paper's back, with its shadow, rides along the cut. */
+.page-leaf {
+  --fold: 9%;
+  --turn: 0.95s cubic-bezier(0.5, 0, 0.3, 1);
+  position: absolute;
+  z-index: 6;
+  overflow: hidden;
+  border-radius: 9px 9px 4px 4px;
+  pointer-events: none;
+}
+
+.page-leaf-sheet {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  box-shadow: none;
+}
+
+.page-leaf-fold {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--fold);
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.16) 0%, rgba(255, 255, 255, 0.07) 30%, rgba(255, 255, 255, 0.13) 62%, rgba(0, 0, 0, 0.12) 100%),
+    var(--bg-surface-hover);
+}
+
+.page-leaf.turns-forward .page-leaf-sheet { animation: leafCutForward var(--turn) forwards; }
+.page-leaf.turns-forward .page-leaf-fold {
+  left: 100%;
+  box-shadow: 14px 0 26px rgba(0, 0, 0, 0.42);
+  animation: leafFoldForward var(--turn) forwards;
+}
+
+.page-leaf.turns-back .page-leaf-sheet { animation: leafCutBack var(--turn) forwards; }
+.page-leaf.turns-back .page-leaf-fold {
+  right: 100%;
+  box-shadow: -14px 0 26px rgba(0, 0, 0, 0.42);
+  animation: leafFoldBack var(--turn) forwards;
+}
+
+@keyframes leafCutForward {
+  from { clip-path: inset(0 0 0 0); }
+  to { clip-path: inset(0 100% 0 0); }
+}
+
+@keyframes leafFoldForward {
+  from { left: 100%; }
+  to { left: calc(var(--fold) * -1); }
+}
+
+@keyframes leafCutBack {
+  from { clip-path: inset(0 0 0 0); }
+  to { clip-path: inset(0 0 0 100%); }
+}
+
+@keyframes leafFoldBack {
+  from { right: 100%; }
+  to { right: calc(var(--fold) * -1); }
 }
 
 /* My Fav Pieces Bar */
