@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "og-image.jpg"
 PAGE = "_og_capture.html"
 HIDE = (
-    "<style>.console-controls,.console-hint,.freeplay-toggle{visibility:hidden}"
+    "<style>.console-controls,.console-hint,.mode-switch{visibility:hidden}"
     ".concert-stage{padding-bottom:3.4rem}</style></head>"
 )
 BROWSERS = [

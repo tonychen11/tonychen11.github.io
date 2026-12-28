@@ -27,8 +27,9 @@
 
     init() {
       if (this.ctx) {
-        if (this.ctx.state === 'suspended') {
-          this.ctx.resume();
+        // Asleep for any reason (idle tab, phone call, lid closed): wake it
+        if (this.ctx.state !== 'running') {
+          this.ctx.resume().catch(() => {});
         }
         return;
       }
@@ -143,7 +144,8 @@
       return session;
     }
 
-    cancelScheduledSongVoices() {
+    // fadeSec: how quickly the piece dies away (a short damper fade to stop, longer for a pause)
+    cancelScheduledSongVoices(fadeSec = 0.035) {
       const session = this.activeSongSession;
       this.activeSongSession = null;
       if (!this.ctx || !session) return;
@@ -152,16 +154,16 @@
       try {
         session.dryBus.gain.cancelScheduledValues(now);
         session.dryBus.gain.setValueAtTime(session.dryBus.gain.value, now);
-        session.dryBus.gain.linearRampToValueAtTime(0.0001, now + 0.035);
+        session.dryBus.gain.linearRampToValueAtTime(0.0001, now + fadeSec);
 
         session.wetBus.gain.cancelScheduledValues(now);
         session.wetBus.gain.setValueAtTime(session.wetBus.gain.value, now);
-        session.wetBus.gain.linearRampToValueAtTime(0.0001, now + 0.035);
+        session.wetBus.gain.linearRampToValueAtTime(0.0001, now + fadeSec);
       } catch (_) {
         // Ignore ramp errors on suspended contexts
       }
 
-      // Stop and disconnect all future scheduled oscillators AND hammer buffers after 45ms damper fade
+      // Stop and disconnect all future scheduled oscillators AND hammer buffers once the fade is done
       setTimeout(() => {
         session.sources.forEach((src) => {
           try {
@@ -181,7 +183,7 @@
         } catch (_) {
           // Ignore
         }
-      }, 48);
+      }, fadeSec * 1000 + 13);
     }
 
     playNote(freq, velocity = 0.75, startOffsetSec = 0, songSession = null, options = null) {
@@ -980,6 +982,9 @@
     .map((cfg) => Object.assign(cfg, { svg: document.querySelector(cfg.sel) }))
     .filter((cfg) => cfg.svg);
 
+  // Where every engraved notehead sits, keyed "bar:voice:event" (filled in by the engraver)
+  const scoreMarks = new Map();
+
   let staffMarkEl = null;
   let staffTitleEl = null;
 
@@ -1302,7 +1307,7 @@
     let keynotePending = opts.lightFirstNote;
     let graces = [];
 
-    voice.events.forEach((ev) => {
+    voice.events.forEach((ev, evIndex) => {
       if (ev.clef) {
         staff.bottomStep = ev.clef === 'treble' ? TREBLE_BOTTOM_STEP : BASS_BOTTOM_STEP;
         drawClef(ink, ev.clef, staff.top, xOf(ev.pos) - 86, 0.68);
@@ -1361,6 +1366,11 @@
       ev.heads.forEach((head, index) => {
         const lit = index === litIndex;
         const hx = x + head.dx;
+
+        // Remember where this notehead sits, so it can glow when the piece is played
+        const markId = `${opts.barIndex}:${name}:${evIndex}`;
+        if (!scoreMarks.has(markId)) scoreMarks.set(markId, []);
+        scoreMarks.get(markId).push({ x: hx, y: head.y, g: keyG });
         const headG = lit ? keyG : ink;
 
         const pitchKey = head.letter + head.octave;
@@ -1504,6 +1514,9 @@
         return left + PAD_LEFT + (l.lead + at) * scale;
       };
       const isOpeningBar = isFirstSystem && i === 0;
+      // Bars are numbered through the whole piece so playback can find each notehead
+      const barIndex = carry.barCount || 0;
+      carry.barCount = barIndex + 1;
 
       staves.forEach((staff) => {
         const [upper, lower] = staff.names;
@@ -1516,14 +1529,14 @@
         const accState = {};
         const claim = new Map();
         engraveVoice(ink, keyG, l.voices[upper], staff, upper, xOf, keyAlter, {
-          accState, claim,
+          accState, claim, barIndex,
           forceUp: hasLower ? true : null,
           lightFirstNote: isOpeningBar && upper === keynoteVoice,
           lightLowHead: piece.keynoteHead === 'low'
         });
         if (hasLower) {
           engraveVoice(ink, keyG, l.voices[lower], staff, lower, xOf, keyAlter, {
-            accState, occupied: claim, forceUp: false, lightFirstNote: false
+            accState, occupied: claim, barIndex, forceUp: false, lightFirstNote: false
           });
         }
       });
@@ -1551,6 +1564,7 @@
     if (!piece) return;
     if (staffMarkEl) staffMarkEl.textContent = piece.mark;
     if (staffTitleEl) staffTitleEl.textContent = piece.title;
+    scoreMarks.clear();
     const carry = {};
     SHEET_SYSTEMS.forEach((cfg, i) => engraveSystem(cfg, piece, piece.systems[i], i === 0, carry));
   }
@@ -1575,7 +1589,6 @@
   const themeLabel = document.getElementById('theme-label');
   const btnMute = document.getElementById('btn-mute');
   const muteLabel = document.getElementById('mute-label');
-  const btnFreeplay = document.getElementById('btn-freeplay');
   const btnExitDive = document.getElementById('btn-exit-dive');
 
   const allKeyBtns = Array.from(document.querySelectorAll('.piano-key'));
@@ -1615,6 +1628,12 @@
     }
   };
 
+  // Swap the icon inside a button (icons live in the sprite at the top of index.html)
+  function setButtonIcon(button, name) {
+    const use = button && button.querySelector('use');
+    if (use) use.setAttribute('href', `#ph-${name}`);
+  }
+
   function applyTheme(theme, save) {
     const isIvory = theme === 'ivory';
     rootHtml.setAttribute('data-theme', isIvory ? 'ivory' : 'night');
@@ -1623,6 +1642,7 @@
       btnTheme.setAttribute('aria-label', isIvory ? 'Theme: Ivory. Switch to Night' : 'Theme: Night. Switch to Ivory');
     }
     if (themeLabel) themeLabel.textContent = isIvory ? 'Ivory' : 'Night';
+    setButtonIcon(btnTheme, isIvory ? 'sun' : 'moon');
     if (save) prefs.set('theme', isIvory ? 'ivory' : 'night');
   }
 
@@ -1631,6 +1651,7 @@
     if (muted && activeSongKey) stopSong();
     if (btnMute) btnMute.setAttribute('aria-pressed', String(!muted));
     if (muteLabel) muteLabel.textContent = muted ? 'Muted' : 'Sound On';
+    setButtonIcon(btnMute, muted ? 'speaker-slash' : 'speaker-high');
     if (save) prefs.set('muted', muted ? '1' : '0');
   }
 
@@ -1763,7 +1784,7 @@
     const wasDived = isDived();
 
     stopDocClip();
-    if (activeSongKey === 'score') stopSong();
+    if (activeSongKey === 'score') stopSong(); // playing or paused
     currentSectionId = sectionId;
     if (opts.burst !== false && !(reducedMotion && reducedMotion.matches)) {
       triggerDiveNoteBurst(opts.originEl || null);
@@ -1791,8 +1812,8 @@
     rootHtml.classList.add('is-dived');
     document.title = `${sec.title} · Tony Chen`;
 
-    // The tooltip names the piece the button will play
-    if (scorePlayBtn) scorePlayBtn.title = `Hear the opening of ${PIECES[sec.piece].title}`;
+    // The tooltip names the piece the button plays
+    if (scorePlayBtn) scorePlayBtn.title = `${PIECES[sec.piece].title} (Space to play or pause)`;
 
     // Arriving from the piano: hand focus to the sheet so keyboard and screen-reader users land in it
     if (!wasDived && opts.focus !== false && diveCard) {
@@ -1829,6 +1850,7 @@
       // History can be unavailable (some embedded previews); the section still opens
     }
     showSection(sectionId, { originEl });
+    autoplayScoreSoon();
   }
 
   function closeSection() {
@@ -1883,41 +1905,180 @@
   }
 
   /* ------------------------------------------------------------------------
-     9. Hardware-Clocked Favorite Piece Playback
+     9. Playback: one player for the favourite pieces and the section scores
+        Notes are handed to the sound engine a moment before they are due,
+        not all at once. That is what lets a piece be paused and resumed, and
+        lets the Sustain switch change the notes that are still to come.
      ------------------------------------------------------------------------ */
-  function stopSong() {
-    songUiTimers.forEach((id) => clearTimeout(id));
-    songUiTimers = [];
-    piano.cancelScheduledSongVoices();
-    activeSongKey = null;
+  const scorePlayBtn = document.getElementById('score-play');
+  let currentSectionId = null;
+  let player = null;       // the piece in progress, playing or paused
+  let glowTimers = [];
+
+  const LOOKAHEAD_SEC = 0.25;
+  const icon = (name) => `<svg class="ph" aria-hidden="true"><use href="#ph-${name}"/></svg>`;
+
+  // What is being heard right now lags the audio clock by the output delay
+  const outputLag = () => Math.min(0.3, (piano.ctx && (piano.ctx.outputLatency || piano.ctx.baseLatency)) || 0);
+
+  // The section's play button: 'playing' shows Pause; 'paused' and 'idle' show Play
+  function setScoreButton(state) {
+    if (!scorePlayBtn) return;
+    const playing = state === 'playing';
+    scorePlayBtn.classList.toggle('is-playing', playing);
+    scorePlayBtn.setAttribute('aria-pressed', String(playing));
+    // While a piece is playing or paused, the only lit note is the one being played
+    rootHtml.classList.toggle('is-score-active', state !== 'idle');
+    const label = scorePlayBtn.querySelector('span');
+    if (label) label.innerHTML = playing ? `${icon('pause')} Pause` : `${icon('play')} ${state === 'paused' ? 'Resume' : 'Play the score'}`;
+  }
+
+  function clearNoteGlows() {
+    glowTimers.forEach((id) => clearTimeout(id));
+    glowTimers = [];
+    document.querySelectorAll('.note-glow').forEach((el) => el.remove());
+  }
+
+  // Light the notehead(s) of the note now sounding, on the engraved sheet.
+  // held = true keeps it lit with no fade, for the note a paused piece stopped on.
+  function glowNote(step, held = false) {
+    const marks = scoreMarks.get(step.markId);
+    if (!marks) return;
+    const ms = Math.max(220, Math.min(2600, step.holdSec * 1000));
+    marks.forEach((m) => {
+      if (!m.g.isConnected) return;
+      const glow = svgEl('g', held
+        ? { class: 'note-glow is-held' }
+        : { class: 'note-glow', style: `animation-duration:${ms}ms` }, m.g);
+      svgEl('circle', { cx: m.x, cy: m.y, r: 15, class: 'note-glow-halo' }, glow);
+      svgEl('ellipse', { cx: m.x, cy: m.y, rx: 7.2, ry: 5.2, transform: `rotate(-18 ${m.x} ${m.y})` }, glow);
+      if (!held) glowTimers.push(setTimeout(() => glow.remove(), ms));
+    });
+  }
+
+  // Leave the note (or chord, or both hands) the piece was paused on glowing
+  function holdGlowsAt(p) {
+    const at = p.offset - outputLag();
+    const begun = (p.lit || []).filter((l) => l.at <= at);
+    if (!begun.length) return;
+    const sounding = begun.filter((l) => at < l.until);
+    const latest = begun[begun.length - 1].at;
+    (sounding.length ? sounding : begun.filter((l) => l.at === latest)).forEach((l) => glowNote(l.step, true));
+  }
+
+  function resetPlaybackUi() {
     document.querySelectorAll('.song-btn').forEach((b) => b.classList.remove('is-playing'));
-    setScorePlaying(false);
+    setScoreButton('idle');
+    clearNoteGlows();
     if (fallboardStatus) {
       fallboardStatus.textContent = 'CONCERT GRAND';
     }
   }
 
-  // Run each cue when the audio clock reaches it, not when a wall-clock timer says so.
-  // The first sound after a page load starts the audio engine, which takes a moment before its
-  // clock moves; timers started at the same instant would run ahead and the keys would press early.
-  // `at` is seconds after the moment the notes were scheduled.
-  function followAudioClock(cues) {
-    const ctx = piano.ctx;
-    const queue = cues.slice().sort((a, b) => a.at - b.at);
-    if (!ctx) {
-      queue.forEach((cue) => songUiTimers.push(setTimeout(cue.run, cue.at * 1000)));
-      return;
-    }
-    const base = ctx.currentTime;
-    const id = setInterval(() => {
-      // What is being heard right now lags the clock by the output delay
-      const heard = ctx.currentTime - base - Math.min(0.3, ctx.outputLatency || ctx.baseLatency || 0);
-      while (queue.length && queue[0].at <= heard) queue.shift().run();
-      if (!queue.length) clearInterval(id);
-    }, 16);
-    songUiTimers.push(id);
+  // Stop whatever is playing (or paused) and silence it
+  function stopSong() {
+    songUiTimers.forEach((id) => clearTimeout(id));
+    songUiTimers = [];
+    if (player) clearInterval(player.timer);
+    player = null;
+    piano.cancelScheduledSongVoices();
+    activeSongKey = null;
+    resetPlaybackUi();
   }
 
+  // The excerpt fades away over its last seconds; worked out again after a pause
+  function scheduleFade(p) {
+    if (!p.fadeSec || !p.session || !piano.ctx) return;
+    const now = piano.ctx.currentTime;
+    const elapsed = now - p.t0;
+    const fadeStart = p.endSec - p.fadeSec;
+    [p.session.dryBus, p.session.wetBus].forEach((bus) => {
+      if (elapsed < fadeStart) {
+        bus.gain.setValueAtTime(1, p.t0 + fadeStart);
+      } else {
+        bus.gain.setValueAtTime(Math.max(0.0001, 1 - (elapsed - fadeStart) / p.fadeSec), now);
+      }
+      bus.gain.linearRampToValueAtTime(0.0001, Math.max(now + 0.05, p.t0 + p.endSec));
+    });
+  }
+
+  function pumpPlayer() {
+    const p = player;
+    const ctx = piano.ctx;
+    if (!p || p.paused || !ctx) return;
+    const elapsed = ctx.currentTime - p.t0;
+
+    // Hand over the notes due in the next quarter second. A hidden tab's timers are slowed
+    // right down by the browser, so there everything left is handed over at once.
+    const horizon = document.hidden ? Infinity : elapsed + LOOKAHEAD_SEC;
+    while (p.nextStep < p.steps.length && p.steps[p.nextStep].sec <= horizon) {
+      const s = p.steps[p.nextStep++];
+      piano.playNote(s.freq, s.vel, Math.max(0, s.sec - elapsed), p.session, s.opts);
+    }
+
+    // Visuals follow the audio clock, so they stay in step even on a page's first sound
+    const heard = elapsed - outputLag();
+    while (p.nextCue < p.cues.length && p.cues[p.nextCue].at <= heard) p.cues[p.nextCue++].run();
+
+    if (heard >= p.endSec) {
+      clearInterval(p.timer);
+      player = null;
+      activeSongKey = null;
+      piano.activeSongSession = null;
+      resetPlaybackUi();
+    }
+  }
+
+  // steps: [{ sec, freq, vel, opts }]; cues: [{ at, run }]; both in seconds from the start
+  function startPlayer(key, steps, cues, { endSec, fadeSec = 0, lit = [] }) {
+    stopSong();
+    const session = piano.startSongSession();
+    if (!session) return false;
+    activeSongKey = key;
+    player = {
+      key, endSec, fadeSec, session,
+      lit: lit.slice().sort((a, b) => a.at - b.at), // which noteheads are lit when, for pausing
+      steps: steps.slice().sort((a, b) => a.sec - b.sec),
+      cues: cues.slice().sort((a, b) => a.at - b.at),
+      t0: piano.ctx.currentTime,
+      nextStep: 0,
+      nextCue: 0,
+      paused: false,
+      offset: 0
+    };
+    scheduleFade(player);
+    player.timer = setInterval(pumpPlayer, 30);
+    pumpPlayer();
+    return true;
+  }
+
+  function pausePlayer() {
+    const p = player;
+    if (!p || p.paused || !piano.ctx) return;
+    p.offset = piano.ctx.currentTime - p.t0;
+    p.paused = true;
+    clearInterval(p.timer);
+    piano.cancelScheduledSongVoices(0.2); // a quick fade, not a hard cut
+    clearNoteGlows();
+    holdGlowsAt(p);
+    // Notes already handed over but not yet begun were silenced with the rest: queue them again
+    while (p.nextStep > 0 && p.steps[p.nextStep - 1].sec >= p.offset) p.nextStep--;
+  }
+
+  function resumePlayer() {
+    const p = player;
+    if (!p || !p.paused) return;
+    p.session = piano.startSongSession();
+    if (!p.session) return;
+    p.t0 = piano.ctx.currentTime - p.offset;
+    p.paused = false;
+    clearNoteGlows();
+    scheduleFade(p);
+    p.timer = setInterval(pumpPlayer, 30);
+    pumpPlayer();
+  }
+
+  /* ----- The three favourite pieces (piano page) ----- */
   function toggleSong(songKey) {
     if (activeSongKey === songKey) {
       stopSong();
@@ -1926,40 +2087,28 @@
     const song = SONGS[songKey];
     if (!song) return;
 
-    stopSong();
     // Asking for a song is asking to hear it: turn the sound back on rather than play silently
     if (piano.muted) setMuted(false, true);
 
-    const songSession = piano.startSongSession();
-    activeSongKey = songKey;
-
-    const btn = document.querySelector(`.song-btn[data-song="${songKey}"]`);
-    if (btn) btn.classList.add('is-playing');
-    if (fallboardStatus) {
-      fallboardStatus.textContent = `PLAYING · ${song.title.toUpperCase()}`;
-    }
-
     const leadInSec = 0.05;
     let maxEndSec = 0;
+    const steps = [];
     const cues = [];
 
-    // Schedule all audio notes on Web Audio's hardware clock through the stoppable songSession bus
     song.steps.forEach((step) => {
       const freq = PITCHES[step.note];
       if (!freq) return;
-
-      const startSec = leadInSec + step.sec;
-      maxEndSec = Math.max(maxEndSec, startSec + step.holdSec);
-
-      const noteOpts = step.legato
-        ? { legato: true, holdSec: step.holdSec, attackSec: step.attackSec, releaseSec: step.releaseSec }
-        : null;
-      piano.playNote(freq, step.vel, startSec, songSession, noteOpts);
+      const sec = leadInSec + step.sec;
+      maxEndSec = Math.max(maxEndSec, sec + step.holdSec);
+      steps.push({
+        sec, freq, vel: step.vel,
+        opts: step.legato ? { legato: true, holdSec: step.holdSec, attackSec: step.attackSec, releaseSec: step.releaseSec } : null
+      });
 
       // Key press & string shimmer, cued to the same moment as the sound
       const norm = VISIBLE_KEY_NORMALIZE[step.note];
       cues.push({
-        at: startSec,
+        at: sec,
         run: () => {
           if (norm) {
             animateVisibleKey(norm, Math.max(150, step.holdSec * 850));
@@ -1971,56 +2120,39 @@
       });
     });
 
-    // The left hand rides the same stoppable bus, softly, with no keys to light
-    if (song.left) {
-      song.left.forEach((step) => {
-        const freq = noteFreq(step.note);
-        if (!freq) return;
-        const startSec = leadInSec + step.sec;
-        maxEndSec = Math.max(maxEndSec, startSec + step.holdSec);
-        piano.playNote(freq, step.vel, startSec, songSession, { legato: true, holdSec: step.holdSec, attackSec: 0.03, releaseSec: 1.3 });
-      });
-    }
-
-    cues.push({
-      at: maxEndSec + 0.6,
-      run: () => {
-        activeSongKey = null;
-        piano.activeSongSession = null;
-        document.querySelectorAll('.song-btn').forEach((b) => b.classList.remove('is-playing'));
-        if (fallboardStatus) {
-          fallboardStatus.textContent = 'CONCERT GRAND';
-        }
-      }
+    // The left hand rides along softly, with no keys to light
+    (song.left || []).forEach((step) => {
+      const freq = noteFreq(step.note);
+      if (!freq) return;
+      const sec = leadInSec + step.sec;
+      maxEndSec = Math.max(maxEndSec, sec + step.holdSec);
+      steps.push({ sec, freq, vel: step.vel, opts: { legato: true, holdSec: step.holdSec, attackSec: 0.03, releaseSec: 1.3 } });
     });
-    followAudioClock(cues);
+
+    if (!startPlayer(songKey, steps, cues, { endSec: maxEndSec + 0.6 })) return;
+
+    const btn = document.querySelector(`.song-btn[data-song="${songKey}"]`);
+    if (btn) btn.classList.add('is-playing');
+    if (fallboardStatus) {
+      fallboardStatus.textContent = `PLAYING · ${song.title.toUpperCase()}`;
+    }
   }
 
-  /* ------------------------------------------------------------------------
-     Playing a section's engraved opening (the Play the score button in the section header)
-     ------------------------------------------------------------------------ */
-  const scorePlayBtn = document.getElementById('score-play');
-  let currentSectionId = null;
-
-  function setScorePlaying(playing) {
-    if (!scorePlayBtn) return;
-    scorePlayBtn.classList.toggle('is-playing', playing);
-    scorePlayBtn.setAttribute('aria-pressed', String(playing));
-    const label = scorePlayBtn.querySelector('span');
-    if (label) label.textContent = playing ? '\u25A0 Stop' : '\u25B6 Play the score';
-  }
-
-  // Turn the same text the engraver draws into timed notes
+  /* ----- A section's engraved opening ----- */
+  // Turn the same text the engraver draws into timed notes. markId ties each note to its
+  // notehead on the sheet (see scoreMarks) so it can glow as it sounds.
   function scoreSteps(piece) {
     const unit = 60 / (piece.bpm || 100) / 4; // one sixteenth, in seconds
     const steps = [];
     const openTies = {};
     let barStart = 0;
+    let barIndex = -1;
     let barsLeft = piece.playBars || Infinity; // some excerpts stop at a phrase end before the last engraved bar
 
     piece.systems.forEach((system) => {
       const bars = Array.isArray(system) ? system : (system && system.bars) || [];
       bars.forEach((bar) => {
+        barIndex++;
         if (barsLeft-- <= 0) return;
         let barUnits = 0;
         ['t', 't2', 'b', 'b2'].forEach((name) => {
@@ -2029,7 +2161,7 @@
           const vel = name === 't' ? 0.5 : 0.36;
           let graces = [];
 
-          voice.events.forEach((ev) => {
+          voice.events.forEach((ev, evIndex) => {
             if (!ev.heads) return;
             if (ev.grace) {
               graces.push(ev);
@@ -2037,6 +2169,7 @@
             }
             const sec = (barStart + ev.pos) * unit;
             const holdSec = ev.units * unit;
+            const markId = `${barIndex}:${name}:${evIndex}`;
 
             graces.forEach((grace, i) => grace.heads.forEach((h) => {
               steps.push({ freq: pitchFreq(h.letter, h.alter, h.octave), sec: sec - 0.075 * (graces.length - i), vel: vel * 0.8, holdSec: 0.12 });
@@ -2046,12 +2179,14 @@
             // A note tied from the one before is not struck again: it just lengthens that note
             const arriving = openTies[name] || {};
             const leaving = {};
+            let struck = false;
             ev.heads.forEach((h) => {
               let step = arriving[h.step];
               if (step) {
                 step.holdSec += holdSec;
               } else {
-                step = { freq: pitchFreq(h.letter, h.alter, h.octave), sec, vel, holdSec };
+                step = { freq: pitchFreq(h.letter, h.alter, h.octave), sec, vel, holdSec, markId: struck ? null : markId };
+                struck = true; // one glow per chord is enough: it lights every head of the chord
                 steps.push(step);
               }
               if (h.tied) leaving[h.step] = step;
@@ -2065,49 +2200,59 @@
     return steps;
   }
 
-  function toggleScore() {
-    if (activeSongKey === 'score') {
-      stopSong();
-      return;
-    }
+  // auto = started by opening a section, not by pressing the button
+  function playScore(auto = false) {
     const sec = SECTION_META[currentSectionId];
     const piece = sec && PIECES[sec.piece];
     if (!piece) return;
-
-    stopSong();
+    if (auto && (piano.muted || clipIsOpen())) return; // never override the mute switch uninvited
     stopDocClip();
     if (piano.muted) setMuted(false, true);
 
-    const session = piano.startSongSession();
-    activeSongKey = 'score';
-    setScorePlaying(true);
-
     const leadInSec = 0.25;
     let maxEndSec = 0;
+    const steps = [];
+    const cues = [];
+    const lit = [];
     scoreSteps(piece).forEach((step) => {
-      const startSec = leadInSec + step.sec;
-      maxEndSec = Math.max(maxEndSec, startSec + step.holdSec);
-      piano.playNote(step.freq, step.vel, startSec, session, { legato: true, holdSec: step.holdSec, attackSec: 0.025, releaseSec: 1.0 });
+      const at = leadInSec + step.sec;
+      maxEndSec = Math.max(maxEndSec, at + step.holdSec);
+      steps.push({ sec: at, freq: step.freq, vel: step.vel, opts: { legato: true, holdSec: step.holdSec, attackSec: 0.025, releaseSec: 1.0 } });
+      if (step.markId) {
+        cues.push({ at, run: () => glowNote(step) });
+        lit.push({ at, until: at + step.holdSec, step });
+      }
     });
 
-    // Fade the whole excerpt away over its last few seconds instead of stopping dead
-    if (session && piano.ctx) {
-      const now = piano.ctx.currentTime;
-      const fadeSec = Math.min(3.5, Math.max(1.8, maxEndSec * 0.25));
-      [session.dryBus, session.wetBus].forEach((bus) => {
-        bus.gain.setValueAtTime(1, now + Math.max(0, maxEndSec - fadeSec));
-        bus.gain.linearRampToValueAtTime(0.0001, now + maxEndSec + 0.5);
-      });
-    }
+    const fadeSec = Math.min(3.5, Math.max(1.8, maxEndSec * 0.25));
+    if (startPlayer('score', steps, cues, { endSec: maxEndSec + 0.5, fadeSec, lit })) setScoreButton('playing');
+  }
 
-    followAudioClock([{
-      at: maxEndSec + 0.8,
-      run: () => {
-        activeSongKey = null;
-        piano.activeSongSession = null;
-        setScorePlaying(false);
+  // Every section plays its piece when it is opened. Pause affects only the piece on the
+  // stand; the Sound switch is the way to keep the whole site quiet, and it is remembered.
+  const willAutoplay = () => !piano.muted;
+
+  function autoplayScoreSoon() {
+    if (!willAutoplay()) return;
+    // Start as the section settles into place. The piece opens on the section's own note,
+    // so that first note stands in for the key that was pressed (which stays silent).
+    songUiTimers.push(setTimeout(() => {
+      if (isDived() && !player) playScore(true);
+    }, 320));
+  }
+
+  function toggleScore() {
+    if (player && player.key === 'score') {
+      if (player.paused) {
+        resumePlayer();
+        setScoreButton('playing');
+      } else {
+        pausePlayer();
+        setScoreButton('paused');
       }
-    }]);
+      return;
+    }
+    playScore(false);
   }
 
   if (scorePlayBtn) {
@@ -2120,7 +2265,15 @@
   allKeyBtns.forEach((btn) => {
     btn.addEventListener('click', (e) => {
       if (activeSongKey) stopSong();
-      strikeImmediate(btn.dataset.note, 0.80, 240);
+      const opensSection = !freePlayLocked && Boolean(btn.dataset.section);
+      if (opensSection && willAutoplay()) {
+        // The section's piece is about to begin on this note: press the key, but let the
+        // piece's first note be the sound, so the note is not heard twice
+        animateVisibleKey(btn.dataset.note, 240);
+        stringsViz.strike(STRING_INDEX[btn.dataset.note] || 0, 0.8);
+      } else {
+        strikeImmediate(btn.dataset.note, 0.80, 240);
+      }
 
       // A mouse or touch press gives focus back, so Space stays the sustain pedal;
       // a keyboard press keeps it, and returns here when the section closes
@@ -2134,7 +2287,22 @@
     });
   });
 
-  // Physical laptop keyboard (A W S E D F T G Y H U J K): pure musical playing
+  // Moving between sections from inside one: sound the section's note, then open it
+  const SECTION_ORDER = Object.keys(SECTION_META);
+  const NOTE_SECTIONS = {};
+  SECTION_ORDER.forEach((id) => {
+    const letter = SECTION_META[id].note.toLowerCase();
+    (NOTE_SECTIONS[letter] = NOTE_SECTIONS[letter] || []).push(id);
+  });
+
+  function goToSection(sectionId) {
+    const tab = document.querySelector(`.note-tab[data-open-section="${sectionId}"]`);
+    // With the piece about to start on this very note, sounding it here too would play it twice
+    if (tab && tab.dataset.tabNote && !willAutoplay()) strikeImmediate(tab.dataset.tabNote, 0.74, 220);
+    openSection(sectionId, tab);
+  }
+
+  // Physical laptop keyboard on the piano page (A W S E D F T G Y H U J K): pure musical playing
   const heldKeys = new Set();
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && clipIsOpen()) {
@@ -2149,6 +2317,31 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const tag = document.activeElement ? document.activeElement.tagName : '';
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+    // Inside a section the keyboard steers instead of playing: Space plays or pauses the
+    // piece, the arrows step through the sections, and a note letter jumps to its section
+    if (isDived()) {
+      if (e.code === 'Space') {
+        if (tag === 'BUTTON' || tag === 'A') return; // let Space press the focused control
+        e.preventDefault();
+        if (!e.repeat) toggleScore();
+        return;
+      }
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const count = SECTION_ORDER.length;
+        const at = SECTION_ORDER.indexOf(currentSectionId);
+        goToSection(SECTION_ORDER[(at + (e.key === 'ArrowRight' ? 1 : -1) + count) % count]);
+        return;
+      }
+      const targets = e.repeat ? null : NOTE_SECTIONS[(e.key || '').toLowerCase()];
+      if (targets) {
+        // C names two sections (low C and high C), so pressing it again moves to the other one
+        const next = targets[(targets.indexOf(currentSectionId) + 1) % targets.length];
+        if (next !== currentSectionId) goToSection(next);
+      }
+      return;
+    }
 
     if (e.code === 'Space' && tag !== 'BUTTON' && tag !== 'A') {
       e.preventDefault();
@@ -2196,13 +2389,9 @@
     }
   });
 
-  // Section tabs on the music-stand ledge
+  // Section tabs on the music-stand ledge (also reached with the arrows and the note letters)
   document.querySelectorAll('[data-open-section]').forEach((tab) => {
-    tab.addEventListener('click', () => {
-      const tabNote = tab.dataset.tabNote;
-      if (tabNote) strikeImmediate(tabNote, 0.74, 220);
-      openSection(tab.dataset.openSection, tab);
-    });
+    tab.addEventListener('click', () => goToSection(tab.dataset.openSection));
   });
 
   if (btnExitDive) {
@@ -2217,20 +2406,30 @@
     });
   }
 
-  if (btnFreeplay) {
-    btnFreeplay.addEventListener('click', () => {
-      freePlayLocked = !freePlayLocked;
-      btnFreeplay.setAttribute('aria-pressed', String(freePlayLocked));
-      const span = btnFreeplay.querySelector('span');
-      if (span) span.textContent = freePlayLocked ? 'Free Play: On' : 'Free Play: Off';
-    });
+  // Explore: a labeled key opens its section. Play: keys only make music.
+  const modeHint = document.getElementById('mode-hint');
+  const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+
+  function setMode(mode) {
+    freePlayLocked = mode === 'play';
+    rootHtml.classList.toggle('is-play-mode', freePlayLocked);
+    modeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+    if (modeHint) {
+      modeHint.textContent = freePlayLocked
+        ? 'Play freely: the keys only make music.'
+        : 'Press a labeled key to dive into a note.';
+    }
   }
+
+  modeBtns.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
 
   if (btnSustain) {
     btnSustain.addEventListener('click', () => {
       piano.sustain = !piano.sustain;
       piano.updateMix();
       btnSustain.setAttribute('aria-pressed', String(piano.sustain));
+      const sustainLabel = document.getElementById('sustain-label');
+      if (sustainLabel) sustainLabel.textContent = piano.sustain ? 'Sustain: On' : 'Sustain: Off';
     });
   }
 

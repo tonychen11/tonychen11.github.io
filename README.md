@@ -5,7 +5,10 @@ Personal website built from scratch with semantic HTML, bespoke CSS, an engraved
 - **Playable Octave (`C` to `C`)**: Press a labeled note to dive into its section, or play freely using laptop keys (`A W S E D F T G Y H U J K`). Hold Space for the sustain pedal.
 - **My Fav Pieces**: Hardware-clocked right-hand melodies for *Mia & Sebastian's Theme* (quarter note = 76), *Fly Me to the Moon*, and the chorus of *Just the Way You Are* (F major, 109 BPM).
 - **Left hand**: each piece has a soft left-hand accompaniment that is heard but not shown.
-- **Hear the score**: the "Play the score" button at the top of any section plays that section's engraved opening once.
+- **Explore or Play**: a switch on the piano chooses what the keys do. In Explore a labeled key opens its section; in Play the keys only make music.
+- **Hear the score**: each section plays its engraved opening when it opens, and the notes light up on the sheet as they sound. The button in the section header pauses and resumes, and a paused piece keeps the note it stopped on lit. The key that opens a section stays silent, because the piece begins on that same note. The Sound switch keeps the whole site quiet and is remembered.
+- **Keyboard inside a section**: Space plays or pauses, the left and right arrows step through the sections, and a note letter (C D E F G A B) jumps to that section. C names two sections, so pressing it again moves to the other.
+- **Sustain** applies to whatever is playing, including the notes still to come in a piece.
 - **Deep links**: Every section has its own address (`#overture`, `#stage`, `#repertoire`, `#etudes`, `#roots`, `#encore`, `#rehearsal`, `#coda`). The browser's Back button and Esc return to the piano.
 - **Remembered settings**: Theme (Night or Ivory) and mute are saved in the browser.
 
@@ -89,3 +92,5 @@ The license covers the code only. It does not cover:
 - **Other people's music:** the melodies and harmonies of *Mia & Sebastian's Theme*, *Fly Me to the Moon* and *Just the Way You Are* belong to their composers and publishers. They appear here as short excerpts and are not mine to license.
 
 The classical excerpts engraved behind each section are in the public domain.
+
+The icons are [Phosphor Icons](https://phosphoricons.com) (MIT License), copied into the sprite at the top of `index.html`.
