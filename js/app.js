@@ -1882,6 +1882,7 @@
         && !(reducedMotion && reducedMotion.matches)) {
       turnPageAway(order.indexOf(sectionId) > order.indexOf(currentSectionId));
     }
+    if (currentSectionId === 'coda' && sectionId !== 'coda') clearRequestStatus();
     currentSectionId = sectionId;
     if (opts.burst !== false && !(reducedMotion && reducedMotion.matches)) {
       triggerDiveNoteBurst(opts.originEl || null);
@@ -1923,10 +1924,20 @@
     }
   }
 
+  // The thank-you or error under the request form belongs to that visit to Coda: it is gone
+  // when the page is left, so coming back later shows a clean form
+  function clearRequestStatus() {
+    const status = document.getElementById('request-status');
+    if (!status) return;
+    status.textContent = '';
+    status.classList.remove('is-problem');
+  }
+
   function showPiano() {
     if (!isDived()) return;
     stopDocClip();
     if (activeSongKey === 'score') stopSong();
+    if (currentSectionId === 'coda') clearRequestStatus();
     rootHtml.classList.remove('is-dived');
     document.title = HOME_TITLE;
     setTimeout(() => stringsViz.resize(), 80);
@@ -2106,6 +2117,8 @@
   }
 
   // The excerpt fades away over its last seconds; worked out again after a pause
+  const FAV_FADE_TAIL_SEC = 1.4; // how long the last melody note of a favourite piece is heard
+
   function scheduleFade(p) {
     if (!p.fadeSec || !p.session || !piano.ctx) return;
     const now = piano.ctx.currentTime;
@@ -2212,6 +2225,7 @@
 
     const leadInSec = 0.05;
     let maxEndSec = 0;
+    let lastMelodySec = 0;
     const steps = [];
     const cues = [];
     const tone = song.tone || {}; // how bright the melody is, so the three pieces sound like one piano
@@ -2221,6 +2235,7 @@
       if (!freq) return;
       const sec = leadInSec + step.sec;
       maxEndSec = Math.max(maxEndSec, sec + step.holdSec);
+      lastMelodySec = Math.max(lastMelodySec, sec);
       steps.push({
         sec, freq, vel: step.vel,
         opts: step.legato
@@ -2252,9 +2267,13 @@
       steps.push({ sec, freq, vel: step.vel, opts: Object.assign({ legato: true, holdSec: step.holdSec, attackSec: 0.03, releaseSec: 1.3 }, song.leftTouch) });
     });
 
-    // Fade out over the last seconds, the same length of fade as the section pieces
-    const fadeSec = Math.min(3.5, Math.max(1.8, maxEndSec * 0.25));
-    if (!startPlayer(songKey, steps, cues, { endSec: maxEndSec + 0.6, fadeSec })) return;
+    // Fade out over the last seconds (a little shorter than the section pieces). These
+    // pieces end on one long held note; a fade timed to the end of its ring would fall almost
+    // entirely on a note that is dying away anyway and go unheard. So the fade is timed to
+    // finish shortly after the last melody note is struck, and the closing notes get quieter.
+    const endSec = Math.min(maxEndSec + 0.6, lastMelodySec + FAV_FADE_TAIL_SEC);
+    const fadeSec = Math.min(2.5, Math.max(1.8, endSec * 0.25));
+    if (!startPlayer(songKey, steps, cues, { endSec, fadeSec })) return;
 
     const btn = document.querySelector(`.song-btn[data-song="${songKey}"]`);
     if (btn) btn.classList.add('is-playing');
