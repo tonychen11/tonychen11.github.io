@@ -204,12 +204,14 @@
       // Smooth dynamic low-pass filter for warm singing cantabile tone
       const voiceFilter = this.ctx.createBiquadFilter();
       voiceFilter.type = 'lowpass';
-      const peakCutoff = isLegato
+      // brightness < 1 closes the tone filter for a softer, more veiled sound
+      const bright = (options && options.brightness) || 1;
+      const peakCutoff = (isLegato
         ? Math.min(2250, freq * 3.6 + 440)
-        : Math.min(3400, freq * 5.8 + 640);
-      const settleCutoff = isLegato
+        : Math.min(3400, freq * 5.8 + 640)) * bright;
+      const settleCutoff = (isLegato
         ? Math.max(440, freq * 1.95)
-        : Math.max(480, freq * 2.1);
+        : Math.max(480, freq * 2.1)) * bright;
 
       voiceFilter.frequency.setValueAtTime(peakCutoff, t0);
       voiceFilter.frequency.exponentialRampToValueAtTime(settleCutoff, t0 + decayTime * 0.72);
@@ -276,7 +278,8 @@
         hFilter.Q.setValueAtTime(1.3, t0);
 
         const hGain = this.ctx.createGain();
-        hGain.gain.setValueAtTime(amp * (isLegato ? 0.018 : 0.11), t0);
+        // hammer > 1 brings out the felt-on-string knock, < 1 softens it
+        hGain.gain.setValueAtTime(amp * (isLegato ? 0.018 : 0.11) * ((options && options.hammer) || 1), t0);
         hGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.026);
 
         hammer.connect(hFilter);
@@ -438,19 +441,18 @@
   const miaSecAt = (beat) => (beat < 36 ? miaBeatStart[Math.round(beat)] : miaBeatStart[36] + (beat - 36) * MIA_EIGHTH);
 
   function buildLaLaLandLeft() {
-    // A soft waltz: the bass note on beat 1, a chord tone or two on beats 2 and 3.
-    // Amaj7, Bm7, E7, Amaj7, twice. Beats are eighths, so a bar's three beats fall on 0, 2 and 4.
-    const bar = (start, bass, two, three) => [[start, bass, 5.6, 0.34], [start + 2, two, 2, 0.23], [start + 4, three, 2, 0.23]];
+    // The left hand from the published piano solo: a held bass note on beat 1, then the
+    // inner notes on beats 2 and 3. Beats are eighths, so a bar's three beats fall on 0, 2 and 4.
     return leftHand([
-      ...bar(0, 'A2', 'G#3', 'G#3'),
-      ...bar(6, 'B2', 'F#3 A3', 'B3'),
-      ...bar(12, 'E3', 'B3 D4', 'B3 D4'),
-      ...bar(18, 'A2', 'G#3', 'F#3'),
-      ...bar(24, 'A2', 'G#3', 'G#3'),
-      ...bar(30, 'B2', 'F#3 A3', 'B3'),
+      [0, 'A2', 5.6, 0.34], [2, 'G#3', 4, 0.23],                           // bar 1
+      [6, 'B2', 5.6, 0.34], [8, 'A3', 4, 0.23],                            // bar 2
+      [12, 'E3', 5.6, 0.34], [14, 'A3 B3', 4, 0.22],                       // bar 3
+      [18, 'A2', 5.6, 0.34], [20, 'G#3', 2, 0.23], [22, 'F#3', 2, 0.23],   // bar 4
+      [24, 'A2', 5.6, 0.34], [26, 'E3 G#3', 2, 0.22], [28, 'E3', 2, 0.22], // bar 5
+      [30, 'B2', 5.6, 0.34], [32, 'A3', 2, 0.23], [34, 'B3', 2, 0.23],     // bar 6
       // The last two bars follow the melody as it slows
-      [36, 'E3', 6.5, 0.32], [38.22, 'B3 D4', 2.4, 0.21], [40.78, 'B3 D4', 2.8, 0.20],
-      [43.98, 'A2', 6, 0.28], [45.4, 'G#3', 4.5, 0.18]
+      [36, 'E3', 6.5, 0.32], [38.09, 'A3 D4', 4.6, 0.21],                  // bar 7
+      [42.82, 'A2', 6, 0.28], [44.95, 'E3 G#3', 4, 0.18]                    // bar 8
     ], MIA_EIGHTH, miaSecAt);
   }
 
@@ -496,12 +498,12 @@
 
       // Bar 7-8 (descending from B4 with expressive ritardando & fade-off)
       { note: 'B4',  beat: 36.00, vel: 0.76, hold: 0.34 },
-      { note: 'A4',  beat: 37.08, vel: 0.71, hold: 0.35 },
-      { note: 'G#4', beat: 38.22, vel: 0.67, hold: 0.37 },
-      { note: 'A4',  beat: 39.44, vel: 0.64, hold: 0.40 },
-      { note: 'G#4', beat: 40.78, vel: 0.55, hold: 0.44 },
-      { note: 'F#4', beat: 42.26, vel: 0.45, hold: 0.52 },
-      { note: 'C#4', beat: 43.98, vel: 0.34, hold: 1.75 }
+      { note: 'A4',  beat: 37.03, vel: 0.71, hold: 0.35 },
+      { note: 'G#4', beat: 38.09, vel: 0.67, hold: 0.37 },
+      { note: 'A4',  beat: 39.19, vel: 0.64, hold: 0.40 },
+      { note: 'G#4', beat: 40.33, vel: 0.55, hold: 0.44 },
+      { note: 'F#4', beat: 41.53, vel: 0.45, hold: 0.52 },
+      { note: 'C#4', beat: 42.82, vel: 0.34, hold: 1.75 }
     ];
     // Pedalled legato: each eighth is held well into the next one, every note starts with a softer
     // touch and rings on after release, so the line sings instead of stepping. Notes and timing are untouched.
@@ -601,8 +603,7 @@
       { note: 'F4',  beat: 17.0, dur: 0.5, vel: 0.66 },
       { note: 'F4',  beat: 17.5, dur: 0.5, vel: 0.68 },
       { note: 'G4',  beat: 18.0, dur: 0.5, vel: 0.72 },
-      { note: 'A4',  beat: 18.5, dur: 0.5, vel: 0.79 },
-      { note: 'G4',  beat: 19.0, dur: 0.5, vel: 0.72 },
+      { note: 'A4',  beat: 18.5, dur: 1.0, vel: 0.79 }, // tied over the barline
       { note: 'G4',  beat: 19.5, dur: 2.0, vel: 0.74 },
 
       // "Just the way you are" (gentle slowdown & fade-off; in strict time these fall on 22.5 to 26.5)
@@ -646,17 +647,25 @@
   }
 
   function buildJustTheWayLeft() {
-    // Two bars each of F, D minor, B flat, then F: root, fifth, then an upper chord tone, one per beat.
-    // Bar lines fall on beats 3, 7, 11... because the melody starts with a three-beat pickup.
+    // The rhythm of the published sheet's bass line (beat 1, just after it and held through
+    // beat 2, then beats 3 and 4), but walking through each chord instead of repeating its
+    // root: root, fifth, the third above, fifth. Chords: F, D minor, B flat, F.
+    // Bar lines fall on beats 3, 7, 11... because the melody starts partway through a bar.
     const q = 60 / 109;
-    const bar = (start, a, b, c) => [[start, a, 3.8, 0.36], [start + 1, b, 2.8, 0.27], [start + 2, c, 1.9, 0.27]];
+    const bar = (start, root, fifth, third) => [
+      [start, root, 3.8, 0.44],          // the bass note rings under the whole bar
+      [start + 0.5, fifth, 1.5, 0.33],
+      [start + 2, third, 1, 0.35],
+      [start + 3, fifth, 1, 0.32]
+    ];
     return leftHand([
+      [0, 'F2', 3, 0.4], [1, 'C3', 1, 0.32], [2, 'A3', 1, 0.33], // the end of the bar the melody enters in
       ...bar(3, 'F2', 'C3', 'A3'), ...bar(7, 'F2', 'C3', 'A3'),
-      ...bar(11, 'D3', 'F3', 'A3'), ...bar(15, 'D3', 'F3', 'A3'),
-      ...bar(19, 'Bb2', 'F3', 'Bb3'),
+      ...bar(11, 'D2', 'A2', 'F3'), ...bar(15, 'D2', 'A2', 'F3'),
+      ...bar(19, 'Bb2', 'F3', 'D4'),
       // From here the melody slows; the left hand follows it
-      [23.03, 'Bb2', 4.2, 0.34], [24.12, 'F3', 3.2, 0.25], [25.29, 'Bb3', 2.4, 0.25],
-      [27.90, 'F2', 3.6, 0.30], [28.02, 'C3', 3.5, 0.24], [28.14, 'A3', 3.4, 0.24]
+      [23.03, 'Bb2', 4.2, 0.4], [23.56, 'F3', 1.6, 0.3], [25.29, 'D4', 1.2, 0.3], [26.58, 'F3', 1.2, 0.27],
+      [27.9, 'F2', 3.6, 0.36], [28.0, 'C3', 3.5, 0.27], [28.1, 'A3', 3.4, 0.27]
     ], q);
   }
 
@@ -664,23 +673,26 @@
     lalaland: {
       title: "Mia & Sebastian's Theme",
       steps: buildLaLaLand(),
-      left: buildLaLaLandLeft()
+      left: buildLaLaLandLeft(),
+      tone: { brightness: 1.25, hammer: 2.5 } // legato, but opened up a little so it is not dull
     },
     flymoon: {
       title: 'Fly Me to the Moon',
       steps: buildFlyMeToTheMoon(),
-      left: buildFlyMeLeft()
+      left: buildFlyMeLeft(),
+      tone: { brightness: 0.84, hammer: 0.65 } // still struck for the swing, but warmer and less glassy
     },
     justtheway: {
       title: 'Just the Way You Are',
       steps: buildJustTheWayYouAre(),
-      left: buildJustTheWayLeft()
+      left: buildJustTheWayLeft(),
+      tone: { brightness: 1.25, hammer: 2.5 }
     }
   };
 
   /* ------------------------------------------------------------------------
      5. Sections and the piece engraved behind each one
-        Every piece opens on its section's note, so the first notehead is lit.
+        Every piece opens on its section's note.
         Voices are written as sounding pitches: "f#4:8" is F sharp 4, an eighth;
         "r:16" is a sixteenth rest; a trailing "." dots the value; [ ] beams;
         "d4+b4+g5:4" is a chord (parseVoice lists the rest). Notes were checked against
@@ -717,7 +729,6 @@
       title: 'J. S. Bach · Prelude in C major, BWV 846',
       mark: 'Praeludium',
       bpm: 66, // quarter notes a minute for the play button
-      playBars: 4, // the play button stops where the harmony comes home to C
       key: 0,
       time: ['4', '4'],
       systems: [
@@ -783,7 +794,17 @@
       title: 'C. Debussy · Clair de lune',
       mark: 'Andante très expressif',
       bpm: 66, // quarter notes a minute for the play button
-      playBars: 4, // the first phrase; bar 5 starts the next one
+      // Played legato with the pedal down: each note eases in, is held into the next, and rings on
+      touch: { attackSec: 0.08, overlap: 1.4, releaseSec: 2.8, brightness: 0.8 },
+      // Très expressif: the opening lingers, the middle moves forward a little and the phrase
+      // settles again; it swells gently toward the third bar; and the top line sings over the
+      // notes beneath it, with the left hand quieter still.
+      expression: {
+        rubato: [1.12, 1.03, 0.96, 1.02, 1.1],
+        dynamics: [0.8, 0.9, 1.05, 0.94, 0.82],
+        voices: { t: 0.52, t2: 0.3, b: 0.3, b2: 0.26 },
+        inner: 0.68
+      },
       key: -5,
       time: ['9', '8'],
       // Both staves are in the treble clef here. The left hand's F and A flat sound an eighth
@@ -1531,7 +1552,7 @@
         engraveVoice(ink, keyG, l.voices[upper], staff, upper, xOf, keyAlter, {
           accState, claim, barIndex,
           forceUp: hasLower ? true : null,
-          lightFirstNote: isOpeningBar && upper === keynoteVoice,
+          lightFirstNote: false, // nothing is lit until the piece plays; see glowNote
           lightLowHead: piece.keynoteHead === 'low'
         });
         if (hasLower) {
@@ -1913,6 +1934,14 @@
     fallboardStatus.textContent = `NOTE ${clean} · ${freq.toFixed(1)} HZ · ${modeText}`;
   }
 
+  // A key the site is playing for you: pressed down and lit red, so it can be followed by eye
+  function animatePlayedKey(normNote, holdMs = 220) {
+    const btn = keyByNote.get(normNote);
+    if (!btn) return;
+    btn.classList.add('is-pressed', 'is-played');
+    setTimeout(() => btn.classList.remove('is-pressed', 'is-played'), holdMs);
+  }
+
   function animateVisibleKey(normNote, holdMs = 220) {
     const btn = keyByNote.get(normNote);
     if (!btn) return;
@@ -2124,6 +2153,7 @@
     let maxEndSec = 0;
     const steps = [];
     const cues = [];
+    const tone = song.tone || {}; // how bright the melody is, so the three pieces sound like one piano
 
     song.steps.forEach((step) => {
       const freq = PITCHES[step.note];
@@ -2132,7 +2162,9 @@
       maxEndSec = Math.max(maxEndSec, sec + step.holdSec);
       steps.push({
         sec, freq, vel: step.vel,
-        opts: step.legato ? { legato: true, holdSec: step.holdSec, attackSec: step.attackSec, releaseSec: step.releaseSec } : null
+        opts: step.legato
+          ? Object.assign({ legato: true, holdSec: step.holdSec, attackSec: step.attackSec, releaseSec: step.releaseSec }, tone)
+          : (song.tone ? tone : null)
       });
 
       // Key press & string shimmer, cued to the same moment as the sound
@@ -2141,7 +2173,7 @@
         at: sec,
         run: () => {
           if (norm) {
-            animateVisibleKey(norm, Math.max(150, step.holdSec * 850));
+            animatePlayedKey(norm, Math.max(150, step.holdSec * 850));
             stringsViz.strike(STRING_INDEX[norm] || 0, step.vel);
           } else {
             stringsViz.strike(12, step.vel * 0.72);
@@ -2156,7 +2188,7 @@
       if (!freq) return;
       const sec = leadInSec + step.sec;
       maxEndSec = Math.max(maxEndSec, sec + step.holdSec);
-      steps.push({ sec, freq, vel: step.vel, opts: { legato: true, holdSec: step.holdSec, attackSec: 0.03, releaseSec: 1.3 } });
+      steps.push({ sec, freq, vel: step.vel, opts: Object.assign({ legato: true, holdSec: step.holdSec, attackSec: 0.03, releaseSec: 1.3 }, song.leftTouch) });
     });
 
     if (!startPlayer(songKey, steps, cues, { endSec: maxEndSec + 0.6 })) return;
@@ -2172,10 +2204,17 @@
   // Turn the same text the engraver draws into timed notes. markId ties each note to its
   // notehead on the sheet (see scoreMarks) so it can glow as it sounds.
   function scoreSteps(piece) {
-    const unit = 60 / (piece.bpm || 100) / 4; // one sixteenth, in seconds
+    const baseUnit = 60 / (piece.bpm || 100) / 4; // one sixteenth, in seconds
+    // A piece may shape itself bar by bar: rubato stretches (>1) or presses on (<1) the time,
+    // dynamics swell and fade the loudness, and inner notes of a chord sit under the top one
+    const expr = piece.expression || {};
+    const rubato = expr.rubato || [];
+    const dynamics = expr.dynamics || [];
+    const voiceVel = Object.assign({ t: 0.5, t2: 0.36, b: 0.36, b2: 0.36 }, expr.voices);
+    const innerVel = expr.inner == null ? 1 : expr.inner;
     const steps = [];
     const openTies = {};
-    let barStart = 0;
+    let barStart = 0; // in seconds
     let barIndex = -1;
     let barsLeft = piece.playBars || Infinity; // some excerpts stop at a phrase end before the last engraved bar
 
@@ -2184,11 +2223,12 @@
       bars.forEach((bar) => {
         barIndex++;
         if (barsLeft-- <= 0) return;
+        const unit = baseUnit * (rubato[barIndex] == null ? 1 : rubato[barIndex]);
         let barUnits = 0;
         ['t', 't2', 'b', 'b2'].forEach((name) => {
           const voice = parseVoice(bar[name]);
           barUnits = Math.max(barUnits, voice.units);
-          const vel = name === 't' ? 0.5 : 0.36;
+          const vel = voiceVel[name] * (dynamics[barIndex] == null ? 1 : dynamics[barIndex]);
           let graces = [];
 
           voice.events.forEach((ev, evIndex) => {
@@ -2197,7 +2237,7 @@
               graces.push(ev);
               return;
             }
-            const sec = (barStart + ev.pos) * unit;
+            const sec = barStart + ev.pos * unit;
             const holdSec = ev.units * unit;
             const markId = `${barIndex}:${name}:${evIndex}`;
 
@@ -2210,12 +2250,15 @@
             const arriving = openTies[name] || {};
             const leaving = {};
             let struck = false;
+            const topStep = ev.heads[ev.heads.length - 1].step;
             ev.heads.forEach((h) => {
               let step = arriving[h.step];
               if (step) {
                 step.holdSec += holdSec;
               } else {
-                step = { freq: pitchFreq(h.letter, h.alter, h.octave), sec, vel, holdSec, markId: struck ? null : markId };
+                // The top note of a chord carries the line; the notes under it are played more softly
+                const headVel = h.step === topStep ? vel : vel * innerVel;
+                step = { freq: pitchFreq(h.letter, h.alter, h.octave), sec, vel: headVel, holdSec, markId: struck ? null : markId };
                 struck = true; // one glow per chord is enough: it lights every head of the chord
                 steps.push(step);
               }
@@ -2224,7 +2267,7 @@
             openTies[name] = ev.tied ? leaving : null;
           });
         });
-        barStart += barUnits;
+        barStart += barUnits * unit;
       });
     });
     return steps;
@@ -2244,10 +2287,16 @@
     const steps = [];
     const cues = [];
     const lit = [];
+    // How the notes are struck and released; a piece can ask for a smoother touch
+    const touch = Object.assign({ attackSec: 0.025, overlap: 1, releaseSec: 1.0, brightness: 1 }, piece.touch);
+
     scoreSteps(piece).forEach((step) => {
       const at = leadInSec + step.sec;
       maxEndSec = Math.max(maxEndSec, at + step.holdSec);
-      steps.push({ sec: at, freq: step.freq, vel: step.vel, opts: { legato: true, holdSec: step.holdSec, attackSec: 0.025, releaseSec: 1.0 } });
+      steps.push({
+        sec: at, freq: step.freq, vel: step.vel,
+        opts: { legato: true, holdSec: step.holdSec * touch.overlap, attackSec: touch.attackSec, releaseSec: touch.releaseSec, brightness: touch.brightness }
+      });
       if (step.markId) {
         cues.push({ at, run: () => glowNote(step) });
         lit.push({ at, until: at + step.holdSec, step });
@@ -2370,7 +2419,7 @@
       cues.push({
         at: sec,
         run: () => {
-          animateVisibleKey(note, Math.max(150, holdSec * 800));
+          animatePlayedKey(note, Math.max(150, holdSec * 800));
           stringsViz.strike(STRING_INDEX[note] || 0, 0.72);
         }
       });

@@ -15,7 +15,7 @@ Personal website built from scratch with semantic HTML, bespoke CSS, an engraved
 
 ## The score behind each section
 
-Each section's backdrop is the real opening of a piece that starts on that section's note. The first note is lit.
+Each section's backdrop is the real opening of a piece that starts on that section's note. Notes light up in red as the piece plays.
 
 | Key | Section | Piece |
 | --- | --- | --- |
