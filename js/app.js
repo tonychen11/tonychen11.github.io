@@ -1660,22 +1660,50 @@
   const clipScreen = document.getElementById('clip-screen');
   const clipClose = document.getElementById('clip-close');
   let clipOpener = null;
+  let resumeAfterClip = false;
   const pageBehindClip = Array.from(document.querySelectorAll('body > header, body > main'));
 
   const clipIsOpen = () => Boolean(clipStage && !clipStage.hidden);
 
-  function stopDocClip() {
+  // resume = true when the visitor closed the clip themselves: the section's piece, paused
+  // for the clip, then carries on from where it stopped
+  function stopDocClip(resume = false) {
+    const pickUpPiece = resume === true && resumeAfterClip;
+    resumeAfterClip = false;
     if (!clipIsOpen()) return;
     clipScreen.textContent = ''; // removing the player is what stops the sound
     clipStage.hidden = true;
     pageBehindClip.forEach((el) => { el.inert = false; });
     if (clipOpener && clipOpener.isConnected) clipOpener.focus({ preventScroll: true });
     clipOpener = null;
+    if (pickUpPiece && player && player.key === 'score' && player.paused) {
+      resumePlayer();
+      setScoreButton('playing');
+    }
   }
+
+  // Opening the clip adds a history entry, so the browser's Back (or a phone's back swipe)
+  // closes the clip first. Closing it any other way steps back over that entry.
+  const closeDocClip = () => {
+    if (clipIsOpen() && window.history.state && window.history.state.clip) {
+      window.history.back(); // popstate does the closing
+    } else {
+      stopDocClip(true);
+    }
+  };
 
   function openDocClip(videoId, opener) {
     if (!clipStage || !clipScreen) return;
-    if (activeSongKey) stopSong();
+    // The clip has its own sound. A section's piece keeps its place and waits; anything else stops.
+    if (player && player.key === 'score') {
+      resumeAfterClip = !player.paused; // only pick it up again if it was actually playing
+      if (!player.paused) {
+        pausePlayer();
+        setScoreButton('paused');
+      }
+    } else if (activeSongKey) {
+      stopSong();
+    }
     clipScreen.innerHTML = `
       <iframe
         src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?autoplay=1&rel=0"
@@ -1686,33 +1714,25 @@
     `;
     clipOpener = opener;
     clipStage.hidden = false;
+    try {
+      const fromPiano = Boolean(window.history.state && window.history.state.fromPiano);
+      window.history.pushState({ clip: true, fromPiano }, '', window.location.href);
+    } catch (_) {
+      // No history available: the close button and Esc still work
+    }
     pageBehindClip.forEach((el) => { el.inert = true; }); // keep Tab inside the overlay
     if (clipClose) clipClose.focus({ preventScroll: true });
   }
 
   if (clipStage) {
-    if (clipClose) clipClose.addEventListener('click', stopDocClip);
+    if (clipClose) clipClose.addEventListener('click', closeDocClip);
     // A click on the dimmed surround closes it too
     clipStage.addEventListener('click', (e) => {
-      if (e.target === clipStage) stopDocClip();
+      if (e.target === clipStage) closeDocClip();
     });
   }
 
   if (diveBody) {
-    diveBody.querySelectorAll('.tone-chip').forEach((chip) => {
-      chip.addEventListener('click', () => {
-        if (chip.dataset.chipChord === 'claude') {
-          // Warm rolled Cmaj7 arpeggio for the deadpan single-item stack
-          [261.63, 329.63, 392.00, 493.88, 523.25].forEach((f, idx) => {
-            piano.playNote(f, 0.56 + idx * 0.04, idx * 0.055, null);
-          });
-          return;
-        }
-        const freq = parseFloat(chip.dataset.chipFreq || '440');
-        piano.playNote(freq, 0.68, 0, null);
-      });
-    });
-
     diveBody.querySelectorAll('[data-play-doc]').forEach((watchBtn) => {
       watchBtn.addEventListener('click', () => openDocClip(watchBtn.dataset.playDoc || 'UmP8oyt6SbY', watchBtn));
     });
@@ -1855,8 +1875,11 @@
 
   function closeSection() {
     if (!isDived()) return;
-    if (window.history.state && window.history.state.fromPiano) {
-      window.history.back(); // popstate brings the piano back
+    const state = window.history.state;
+    if (state && state.fromPiano) {
+      // Normally one step back reaches the piano. After Forward onto a closed clip's entry
+      // the section's own entry sits in between, so step over that as well.
+      window.history.go(state.clip ? -2 : -1); // popstate brings the piano back
       return;
     }
     try {
@@ -1869,6 +1892,12 @@
 
   window.addEventListener('popstate', () => {
     const sectionId = sectionFromLocation();
+    // Back out of the Doc clip (or Forward onto its spent entry): the section itself has not
+    // changed, so close the clip if it is open and leave the page and its piece alone
+    if (sectionId && sectionId === currentSectionId && isDived()) {
+      stopDocClip(true);
+      return;
+    }
     if (sectionId) {
       showSection(sectionId, { burst: false });
     } else {
@@ -1879,7 +1908,7 @@
   function updateFallboardNote(normNote) {
     const clean = CLEAN_NOTE_LABEL[normNote];
     const freq = PITCHES[normNote];
-    if (!clean || !freq || !fallboardStatus || activeSongKey) return;
+    if (!clean || !freq || !fallboardStatus || activeSongKey || lesson) return;
     const modeText = piano.muted ? 'MUTED' : 'CONCERT GRAND';
     fallboardStatus.textContent = `NOTE ${clean} · ${freq.toFixed(1)} HZ · ${modeText}`;
   }
@@ -2086,6 +2115,7 @@
     }
     const song = SONGS[songKey];
     if (!song) return;
+    if (lesson) endLesson();
 
     // Asking for a song is asking to hear it: turn the sound back on rather than play silently
     if (piano.muted) setMuted(false, true);
@@ -2260,6 +2290,120 @@
   }
 
   /* ------------------------------------------------------------------------
+     Learn a tune (Play mode): follow the glowing key through Ode to Joy
+     Beethoven's theme in its original key, D major. The next key glows and waits;
+     there is no timer and no wrong answer. At the end the tune is played back in time.
+     ------------------------------------------------------------------------ */
+  // [key, length in quarter-note beats]
+  const ODE_TO_JOY = [
+    ['F#4', 1], ['F#4', 1], ['G4', 1], ['A4', 1],
+    ['A4', 1], ['G4', 1], ['F#4', 1], ['E4', 1],
+    ['D4', 1], ['D4', 1], ['E4', 1], ['F#4', 1],
+    ['F#4', 1.5], ['E4', 0.5], ['E4', 2],
+    ['F#4', 1], ['F#4', 1], ['G4', 1], ['A4', 1],
+    ['A4', 1], ['G4', 1], ['F#4', 1], ['E4', 1],
+    ['D4', 1], ['D4', 1], ['E4', 1], ['F#4', 1],
+    ['E4', 1.5], ['D4', 0.5], ['D4', 2]
+  ];
+  const PLAY_HINT = 'Play freely: the keys only make music.';
+  const EXPLORE_HINT = 'Press a labeled key to dive into a note.';
+
+  const LESSON_INVITE = 'New to the piano? Press Learn a tune and follow the lights.';
+  const lessonBanner = document.getElementById('lesson-banner');
+  // The lesson speaks on its own line, apart from the introduction under the name
+  const sayLesson = (text) => {
+    if (lessonBanner) lessonBanner.textContent = text;
+  };
+
+  const btnLearn = document.getElementById('btn-learn');
+  let lesson = null; // { index } while a lesson is under way
+
+  function setLearnButton(learning) {
+    if (!btnLearn) return;
+    btnLearn.setAttribute('aria-pressed', String(learning));
+    const label = btnLearn.querySelector('span');
+    if (label) label.textContent = learning ? 'Stop lesson' : 'Learn a tune';
+  }
+
+  function showNextLessonKey() {
+    allKeyBtns.forEach((b) => b.classList.remove('is-next'));
+    if (!lesson) return;
+    const btn = keyByNote.get(ODE_TO_JOY[lesson.index][0]);
+    if (btn) {
+      void btn.offsetWidth; // restart the pulse when the same key comes up twice in a row
+      btn.classList.add('is-next');
+    }
+    if (fallboardStatus) {
+      fallboardStatus.textContent = `ODE TO JOY · NOTE ${lesson.index + 1} OF ${ODE_TO_JOY.length}`;
+    }
+  }
+
+  function endLesson(message) {
+    lesson = null;
+    allKeyBtns.forEach((b) => b.classList.remove('is-next'));
+    rootHtml.classList.remove('is-learning');
+    setLearnButton(false);
+    if (fallboardStatus && !activeSongKey) fallboardStatus.textContent = 'CONCERT GRAND';
+    sayLesson(message || LESSON_INVITE);
+  }
+
+  function startLesson() {
+    stopSong();
+    setMode('play');
+    lesson = { index: 0 };
+    rootHtml.classList.add('is-learning');
+    setLearnButton(true);
+    sayLesson('Press the glowing key. Take your time.');
+    showNextLessonKey();
+  }
+
+  // The whole tune, in time, as the reward for finishing
+  function playOdeBack() {
+    const beat = 0.5; // 120 quarter notes a minute
+    let at = 0.1;
+    const steps = [];
+    const cues = [];
+    ODE_TO_JOY.forEach(([note, beats]) => {
+      const sec = at;
+      const holdSec = beats * beat;
+      steps.push({ sec, freq: PITCHES[note], vel: 0.72, opts: { legato: true, holdSec: holdSec * 0.96, attackSec: 0.02, releaseSec: 1.1 } });
+      cues.push({
+        at: sec,
+        run: () => {
+          animateVisibleKey(note, Math.max(150, holdSec * 800));
+          stringsViz.strike(STRING_INDEX[note] || 0, 0.72);
+        }
+      });
+      at += holdSec;
+    });
+    if (startPlayer('ode', steps, cues, { endSec: at + 0.8 }) && fallboardStatus) {
+      fallboardStatus.textContent = 'PLAYING · ODE TO JOY';
+    }
+  }
+
+  // Called for every key the visitor plays, by mouse, touch or laptop keyboard
+  function lessonPressed(note) {
+    if (!lesson || note !== ODE_TO_JOY[lesson.index][0]) return; // any other key simply sounds
+    lesson.index++;
+    if (lesson.index < ODE_TO_JOY.length) {
+      showNextLessonKey();
+      return;
+    }
+    endLesson("Bravo! That was Beethoven's Ode to Joy. Here it is in time.");
+    songUiTimers.push(setTimeout(playOdeBack, 900));
+  }
+
+  if (btnLearn) {
+    btnLearn.addEventListener('click', () => {
+      if (lesson) {
+        endLesson();
+      } else {
+        startLesson();
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------------
      10. Event Listeners
      ------------------------------------------------------------------------ */
   allKeyBtns.forEach((btn) => {
@@ -2273,6 +2417,7 @@
         stringsViz.strike(STRING_INDEX[btn.dataset.note] || 0, 0.8);
       } else {
         strikeImmediate(btn.dataset.note, 0.80, 240);
+        lessonPressed(btn.dataset.note);
       }
 
       // A mouse or touch press gives focus back, so Space stays the sustain pedal;
@@ -2302,11 +2447,20 @@
     openSection(sectionId, tab);
   }
 
+  // Which control, if any, holds focus only because it was clicked or tapped (not tabbed to)
+  let pointerFocused = null;
+  document.addEventListener('pointerdown', (e) => {
+    pointerFocused = e.target instanceof Element ? e.target.closest('button, a') : null;
+  }, { capture: true, passive: true });
+  document.addEventListener('focusin', (e) => {
+    if (e.target !== pointerFocused) pointerFocused = null; // focus moved some other way
+  });
+
   // Physical laptop keyboard on the piano page (A W S E D F T G Y H U J K): pure musical playing
   const heldKeys = new Set();
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && clipIsOpen()) {
-      stopDocClip();
+      closeDocClip();
       return;
     }
     if (e.key === 'Escape' && isDived()) {
@@ -2322,8 +2476,12 @@
     // piece, the arrows step through the sections, and a note letter jumps to its section
     if (isDived()) {
       if (e.code === 'Space') {
-        if (tag === 'BUTTON' || tag === 'A') return; // let Space press the focused control
+        const focused = document.activeElement;
+        // A control reached with Tab is pressed by Space, as on any page. One that merely kept
+        // focus after a mouse click or tap (a section tab, say) is not: Space means play or pause.
+        if ((tag === 'BUTTON' || tag === 'A') && focused !== pointerFocused) return;
         e.preventDefault();
+        if (focused && focused !== document.body && focused === pointerFocused) focused.blur();
         if (!e.repeat) toggleScore();
         return;
       }
@@ -2359,6 +2517,7 @@
     heldKeys.add(k);
     if (activeSongKey) stopSong();
     strikeImmediate(btn.dataset.note, 0.78, 230);
+    lessonPressed(btn.dataset.note);
   });
 
   window.addEventListener('keyup', (e) => {
@@ -2414,11 +2573,9 @@
     freePlayLocked = mode === 'play';
     rootHtml.classList.toggle('is-play-mode', freePlayLocked);
     modeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
-    if (modeHint) {
-      modeHint.textContent = freePlayLocked
-        ? 'Play freely: the keys only make music.'
-        : 'Press a labeled key to dive into a note.';
-    }
+    if (lesson && !freePlayLocked) endLesson();
+    if (modeHint) modeHint.textContent = freePlayLocked ? PLAY_HINT : EXPLORE_HINT;
+    if (!lesson) sayLesson(LESSON_INVITE);
   }
 
   modeBtns.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));

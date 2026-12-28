@@ -43,6 +43,7 @@
 <body>
   <!-- Icons: Phosphor Icons (phosphoricons.com), MIT License. Used as <svg class="ph"><use href="#ph-name"/></svg> -->
   <svg xmlns="http://www.w3.org/2000/svg" class="ph-sprite" aria-hidden="true" focusable="false">
+    <symbol id="ph-graduation-cap" viewBox="0 0 256 256"><path d="M249.8,85.49l-116-64a12,12,0,0,0-11.6,0l-116,64a12,12,0,0,0,0,21l21.8,12v47.76a19.89,19.89,0,0,0,5.09,13.32C46.63,194.7,77,220,128,220a136.88,136.88,0,0,0,40-5.75V240a12,12,0,0,0,24,0V204.12a119.53,119.53,0,0,0,30.91-24.51A19.89,19.89,0,0,0,228,166.29V118.53l21.8-12a12,12,0,0,0,0-21ZM128,45.71,219.16,96,186,114.3a1.88,1.88,0,0,1-.18-.12l-52-28.69a12,12,0,0,0-11.6,21l39,21.49L128,146.3,36.84,96ZM128,196c-40.42,0-64.65-19.07-76-31.27v-33l70.2,38.74a12,12,0,0,0,11.6,0L168,151.64v37.23A110.46,110.46,0,0,1,128,196Zm76-31.27a93.21,93.21,0,0,1-12,10.81V138.39l12-6.62Z"/></symbol>
     <symbol id="ph-arrow-counter-clockwise" viewBox="0 0 256 256"><path d="M228,128a100,100,0,0,1-98.66,100H128a99.39,99.39,0,0,1-68.62-27.29,12,12,0,0,1,16.48-17.45,76,76,0,1,0-1.57-109c-.13.13-.25.25-.39.37L54.89,92H72a12,12,0,0,1,0,24H24a12,12,0,0,1-12-12V56a12,12,0,0,1,24,0V76.72L57.48,57.06A100,100,0,0,1,228,128Z"/></symbol>
     <symbol id="ph-arrow-left" viewBox="0 0 256 256"><path d="M228,128a12,12,0,0,1-12,12H69l51.52,51.51a12,12,0,0,1-17,17l-72-72a12,12,0,0,1,0-17l72-72a12,12,0,0,1,17,17L69,116H216A12,12,0,0,1,228,128Z"/></symbol>
     <symbol id="ph-arrow-up-right" viewBox="0 0 256 256"><path d="M204,64V168a12,12,0,0,1-24,0V93L72.49,200.49a12,12,0,0,1-17-17L163,76H88a12,12,0,0,1,0-24H192A12,12,0,0,1,204,64Z"/></symbol>
@@ -146,6 +147,8 @@
             <span class="name-tile" aria-hidden="true">N</span>
           </h1>
           <p>Senior Software Engineer &amp; Pianist in Toronto. <span id="mode-hint">Press a labeled key to dive into a note.</span></p>
+          <!-- Play mode only: where the Learn a tune lesson talks to the visitor -->
+          <p class="lesson-banner" id="lesson-banner" role="status">New to the piano? Press Learn a tune and follow the lights.</p>
         </div>
 
         <div class="grand-octave-shell" id="grand-octave">
@@ -372,6 +375,9 @@
                 <span><svg class="ph" aria-hidden="true"><use href="#ph-music-notes"/></svg> Just the Way You Are</span>
               </button>
             </div>
+            <button type="button" class="learn-btn" id="btn-learn" aria-pressed="false" title="Follow the glowing keys to play Beethoven's Ode to Joy">
+              <svg class="ph" aria-hidden="true"><use href="#ph-graduation-cap"/></svg><span>Learn a tune</span>
+            </button>
             <p class="console-hint kbd-only">
               Play on keyboard: <strong>A W S E D F T G Y H U J K</strong>
             </p>
@@ -405,11 +411,11 @@
 
               <div class="dive-body" id="dive-body">
                 <!-- C: Overture -->
-                <article class="note-panel panel-split" data-panel="overture">
+                <article class="note-panel panel-split panel-split-roles" data-panel="overture">
                   <div>
                     <h3 class="panel-heading">Hey, I'm Tony.</h3>
                     <p class="panel-text">
-                      Senior Software Engineer in Toronto and M.S. Computer Science student at Georgia Tech. Outside of work, I spend most of my free time at the piano.
+                      I build software by day and play piano by night.
                     </p>
                   </div>
                   <div class="meta-pills">
@@ -423,7 +429,7 @@
                     </div>
                     <div class="meta-pill">
                       <span class="meta-pill-label">Study</span>
-                      <span>M.S. CS · Georgia Tech</span>
+                      <span>Georgia Tech (M.S.) · Queen's (B.Comp)</span>
                     </div>
                   </div>
                 </article>
@@ -472,7 +478,7 @@
                   <div>
                     <h3 class="panel-heading">PointClickCare</h3>
                     <p class="panel-text">
-                      Senior Software Engineer building core backend services, high-volume clinical APIs, and AI code-migration workflows. Full technical details live on my resume.
+                      I build the backend of healthcare software that supports millions of patients, from nursing homes to hospitals.
                     </p>
                     <div class="panel-actions">
                       <a href="assets/Tony_Chen_Resume.pdf" target="_blank" rel="noopener noreferrer" class="btn-brass">
@@ -504,7 +510,7 @@
                         <span class="mini-build-name">Finalyze</span>
                         <span class="mini-build-tag">Gemini <svg class="ph" aria-hidden="true"><use href="#ph-arrow-up-right"/></svg></span>
                       </div>
-                      <p class="mini-build-desc">AI spending categorization and visual trends from bank statements.</p>
+                      <p class="mini-build-desc">AI insights from bank statements.</p>
                     </a>
 
                     <a href="https://tonychen11.github.io/RubiksAlgoGen/" target="_blank" rel="noopener noreferrer" class="mini-build-link">
@@ -512,7 +518,7 @@
                         <span class="mini-build-name">AlgoGen</span>
                         <span class="mini-build-tag">CFOP <svg class="ph" aria-hidden="true"><use href="#ph-arrow-up-right"/></svg></span>
                       </div>
-                      <p class="mini-build-desc">Inverse permutation trainer for Rubik's Cube speedcubing practice.</p>
+                      <p class="mini-build-desc">Rubik's Cube algorithm trainer.</p>
                     </a>
 
                     <a href="https://tonychen11.github.io/post-creds/" target="_blank" rel="noopener noreferrer" class="mini-build-link">
@@ -520,31 +526,36 @@
                         <span class="mini-build-name">PostCreds</span>
                         <span class="mini-build-tag">TMDb <svg class="ph" aria-hidden="true"><use href="#ph-arrow-up-right"/></svg></span>
                       </div>
-                      <p class="mini-build-desc">Spoiler-free check for whether a movie has a post-credits scene.</p>
+                      <p class="mini-build-desc">Does this movie have a post-credits scene?</p>
                     </a>
                   </div>
                 </article>
 
                 <!-- G: Roots -->
-                <article class="note-panel panel-split" data-panel="roots" hidden>
+                <article class="note-panel panel-split panel-split-roles" data-panel="roots" hidden>
+                  <div>
+                    <h3 class="panel-heading">Where it started.</h3>
+                    <p class="panel-text">
+                      "Forced" into piano lessons at five, I grew to love it: the expression, the technical challenge, and the way music brings people together.
+                    </p>
+                  </div>
                   <div class="meta-pills">
                     <div class="meta-pill">
-                      <span class="meta-pill-label">Georgia Tech</span>
-                      <span>M.S. in Computer Science</span>
+                      <span class="meta-pill-label">Age 8</span>
+                      <span>Level 8 · Royal Conservatory</span>
                     </div>
                     <div class="meta-pill">
-                      <span class="meta-pill-label">Queen's Univ.</span>
-                      <span>B.Comp · Software Design</span>
+                      <span class="meta-pill-label">Age 10</span>
+                      <span>Level 10 · Royal Conservatory</span>
                     </div>
-                  </div>
-                  <div class="stack-quip-box">
-                    <p class="stack-label">Core Stack</p>
-                    <div class="chip-cloud">
-                      <button type="button" class="tone-chip tone-chip-featured" data-chip-chord="claude">
-                        <span><svg class="ph" aria-hidden="true"><use href="#ph-music-notes"/></svg> Claude</span>
-                      </button>
+                    <div class="meta-pill">
+                      <span class="meta-pill-label">Age 12</span>
+                      <span>ARCT Performer's · Royal Conservatory</span>
                     </div>
-                    <p class="stack-quip-note">Everything else is on the resume.</p>
+                    <div class="meta-pill">
+                      <span class="meta-pill-label">Age 13</span>
+                      <span>First Prize, ARCT class · CCC Toronto</span>
+                    </div>
                   </div>
                 </article>
 
@@ -553,7 +564,7 @@
                   <div>
                     <h3 class="panel-heading">Let's connect.</h3>
                     <p class="panel-text">
-                      Reach out anytime about software engineering, piano, or creative collaborations.
+                      Reach out anytime.
                     </p>
                   </div>
                   <div class="panel-actions panel-actions-flush">
@@ -570,13 +581,13 @@
                 <!-- B: Rehearsal (what is on the stand now; filled from data/setlist.json) -->
                 <article class="note-panel panel-split" data-panel="rehearsal" hidden>
                   <div>
-                    <h3 class="panel-heading">In rehearsal.</h3>
+                    <h3 class="panel-heading">On the stand.</h3>
                     <p class="panel-text">
-                      What's on my music stand right now, from the first read-through to performance ready.
+                      What I'm working on right now.
                     </p>
                   </div>
-                  <ul class="setlist" id="practice-list" aria-label="Pieces in rehearsal">
-                    <li class="setlist-empty">The stand is empty for now. Check back soon.</li>
+                  <ul class="setlist" id="practice-list" aria-label="What I'm working on right now">
+                    <li class="setlist-empty">Nothing at the moment. Check back soon.</li>
                   </ul>
                 </article>
 

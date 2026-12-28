@@ -6,6 +6,7 @@ Personal website built from scratch with semantic HTML, bespoke CSS, an engraved
 - **My Fav Pieces**: Hardware-clocked right-hand melodies for *Mia & Sebastian's Theme* (quarter note = 76), *Fly Me to the Moon*, and the chorus of *Just the Way You Are* (F major, 109 BPM).
 - **Left hand**: each piece has a soft left-hand accompaniment that is heard but not shown.
 - **Explore or Play**: a switch on the piano chooses what the keys do. In Explore a labeled key opens its section; in Play the keys only make music.
+- **Learn a tune**: in Play mode, a button walks the visitor through Beethoven's *Ode to Joy* in its original key, D major. The next key glows and waits, with no timer and no wrong answer; at the end the tune is played back in time. The notes are the `ODE_TO_JOY` list in `js/app.js`.
 - **Hear the score**: each section plays its engraved opening when it opens, and the notes light up on the sheet as they sound. The button in the section header pauses and resumes, and a paused piece keeps the note it stopped on lit. The key that opens a section stays silent, because the piece begins on that same note. The Sound switch keeps the whole site quiet and is remembered.
 - **Keyboard inside a section**: Space plays or pauses, the left and right arrows step through the sections, and a note letter (C D E F G A B) jumps to that section. C names two sections, so pressing it again moves to the other.
 - **Sustain** applies to whatever is playing, including the notes still to come in a piece.

@@ -1417,13 +1417,6 @@ a.setlist-title:hover {
   color: var(--text-secondary);
 }
 
-.stack-quip-box {
-  padding: 0.95rem 1.05rem;
-  background: var(--bg-surface);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md);
-}
-
 .stack-label {
   font-family: var(--font-mono);
   font-size: 0.7rem;
@@ -1431,44 +1424,6 @@ a.setlist-title:hover {
   letter-spacing: 0.12em;
   color: var(--accent-brass);
   margin-bottom: 0.5rem;
-}
-
-.chip-cloud {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.tone-chip {
-  padding: 0.34rem 0.74rem;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 500;
-  background: var(--bg-surface);
-  border: 1px solid var(--hairline-strong);
-  transition: all 0.16s ease;
-}
-
-.tone-chip-featured {
-  padding: 0.42rem 0.98rem;
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: var(--accent-brass-strong);
-  background: var(--accent-brass-soft);
-  border-color: var(--accent-brass);
-}
-
-.tone-chip:hover {
-  border-color: var(--accent-brass);
-  color: var(--accent-brass-strong);
-  background: var(--accent-brass-soft);
-  transform: translateY(-1px);
-}
-
-.stack-quip-note {
-  margin-top: 0.55rem;
-  font-size: 0.79rem;
-  color: var(--text-muted);
 }
 
 .btn-brass,
@@ -1638,6 +1593,85 @@ a.setlist-title:hover {
 
 .note-glow.is-held {
   animation: none;
+}
+
+/* Learn a tune: offered in Play mode; the key to press next glows and waits */
+.learn-btn {
+  display: none;
+  align-items: center;
+  gap: 0.36rem;
+  padding: 0.32rem 0.74rem;
+  border-radius: 999px;
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: #ffe2b3;
+  background: rgba(214, 170, 102, 0.16);
+  border: 1px solid rgba(214, 174, 112, 0.6);
+  transition: background 0.18s ease;
+}
+
+.is-play-mode .learn-btn {
+  display: inline-flex;
+}
+
+.learn-btn:hover,
+.learn-btn[aria-pressed="true"] {
+  background: rgba(214, 170, 102, 0.34);
+}
+
+/* The lesson's own line, between the introduction and the piano */
+.stage-intro .lesson-banner {
+  display: none;
+  margin-top: 0.7rem;
+  min-height: 1.6em;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--accent-brass-strong);
+}
+
+.is-play-mode .stage-intro .lesson-banner {
+  display: block;
+}
+
+/* The key to press: felt-red against the ivory and ebony, with the other keys dimmed back */
+.is-learning .piano-key:not(.is-next) {
+  filter: brightness(0.78);
+}
+
+.white-key.is-next {
+  background: linear-gradient(180deg, #ffe7e0 0%, #f59b86 86%, #d9654f 100%);
+  box-shadow:
+    0 0 0 3px #c93f2c inset,
+    0 0 28px 5px rgba(222, 78, 56, 0.65),
+    0 5px 0 #a1402f,
+    0 9px 16px rgba(0, 0, 0, 0.55);
+  animation: nextKeyPulse 1.2s ease-in-out infinite;
+}
+
+.white-key.is-next .key-note-name,
+.white-key.is-next .key-shortcut {
+  color: #5a1a10;
+}
+
+.black-key.is-next {
+  background: linear-gradient(180deg, #e2573f 0%, #b93a27 70%, #7c2216 100%);
+  box-shadow:
+    0 0 0 2px #ffb29f inset,
+    0 0 26px 6px rgba(232, 86, 62, 0.8),
+    0 5px 0 #3d0f09;
+  animation: nextKeyPulse 1.2s ease-in-out infinite;
+}
+
+.black-key.is-next .black-key-note,
+.black-key.is-next .key-shortcut {
+  color: #fff1ec;
+}
+
+@keyframes nextKeyPulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.16); }
 }
 
 /* In Play mode the section names step back: the keys are just keys */
