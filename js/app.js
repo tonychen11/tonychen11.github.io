@@ -1876,7 +1876,9 @@
   // this file). Those look-ins are not counted as visits themselves.
   const STATS_SITE = 'https://tonychen.goatcounter.com';
   const statsMode = new URLSearchParams(window.location.search).has('stats');
-  if (statsMode) window.goatcounter = { no_onload: true };
+  // Every visit is filed under one page, "/", whatever extras a shared link adds to the
+  // address (tracking tags and the like). The site has a single page, so that count is the visits.
+  window.goatcounter = statsMode ? { no_onload: true } : { path: '/' };
 
   function countSectionVisit(sectionId) {
     if (statsMode) return;
@@ -3180,7 +3182,8 @@
       .then((data) => String(data.count || '0'))
       .catch(() => null);
 
-    countFor('TOTAL').then((count) => {
+    // Read from the home page's own count: the service's grand total is refreshed far less often
+    countFor('/').then((count) => {
       total.textContent = count === null ? 'Counts unavailable' : `${count} visits`;
     });
     Object.keys(SECTION_META).forEach((id) => {
