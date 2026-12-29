@@ -2272,7 +2272,7 @@
     // entirely on a note that is dying away anyway and go unheard. So the fade is timed to
     // finish shortly after the last melody note is struck, and the closing notes get quieter.
     const endSec = Math.min(maxEndSec + 0.6, lastMelodySec + FAV_FADE_TAIL_SEC);
-    const fadeSec = Math.min(2.5, Math.max(1.8, endSec * 0.25));
+    const fadeSec = Math.min(2.7, Math.max(1.8, endSec * 0.25));
     if (!startPlayer(songKey, steps, cues, { endSec, fadeSec })) return;
 
     const btn = document.querySelector(`.song-btn[data-song="${songKey}"]`);
