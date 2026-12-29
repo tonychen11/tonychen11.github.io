@@ -2834,17 +2834,124 @@
     return li;
   }
 
-  function fillSetlist(listEl, rows) {
+  function fillSetlist(listEl, rows, makeRow = setlistRow) {
     if (!listEl || !rows.length) return; // keep the built-in empty message
     listEl.textContent = '';
-    rows.forEach((row) => listEl.appendChild(setlistRow(row)));
+    rows.forEach((row) => listEl.appendChild(makeRow(row)));
+  }
+
+  // The piece on the stand gets a fuller card: a ticking metronome, how many days it has been
+  // worked on, and how far along it is. In the data file: "step" is 1 to 4 (see below),
+  // "started" is the day work began (YYYY-MM-DD), and "for" is who it is being learned for.
+  const PRACTICE_STEPS = ['Learning the notes', 'Hands together', 'Up to tempo', 'Ready to record'];
+  const METRONOME_SVG = '<svg class="metronome" viewBox="0 0 32 36" aria-hidden="true">'
+    + '<path class="metronome-body" d="M11 3h10l6 28a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/>'
+    + '<g class="metronome-arm"><line x1="16" y1="28" x2="16" y2="5"/><rect x="13.2" y="10" width="5.6" height="4.6" rx="1"/></g>'
+    + '<path class="metronome-foot" d="M6 26h20l1 5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/></svg>';
+
+  // Day 1 is the day work started; counted in the visitor's own calendar days
+  function dayOnStand(started) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(started || ''));
+    if (!m) return 0;
+    const from = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const days = Math.round((today - from) / 86400000) + 1;
+    return days >= 1 && days < 10000 ? days : 0;
+  }
+
+  function practiceRow({ title, sub, forWhom, started, step, tag, link }) {
+    const li = document.createElement('li');
+    li.className = 'setlist-item practice-card';
+
+    const head = document.createElement('div');
+    head.className = 'practice-head';
+    head.insertAdjacentHTML('afterbegin', METRONOME_SVG);
+
+    const main = document.createElement('span');
+    main.className = 'setlist-main';
+    const href = link ? safeLink(link) : null;
+    const titleEl = document.createElement(href ? 'a' : 'span');
+    titleEl.className = 'setlist-title';
+    titleEl.textContent = title;
+    if (href) {
+      titleEl.href = href;
+      titleEl.target = '_blank';
+      titleEl.rel = 'noopener noreferrer';
+    }
+    main.appendChild(titleEl);
+    if (sub) {
+      const subEl = document.createElement('span');
+      subEl.className = 'setlist-sub';
+      subEl.textContent = sub;
+      main.appendChild(subEl);
+    }
+    if (forWhom) {
+      const noteEl = document.createElement('span');
+      noteEl.className = 'setlist-note';
+      noteEl.textContent = `For ${forWhom}`;
+      main.appendChild(noteEl);
+    }
+    head.appendChild(main);
+
+    const day = dayOnStand(started);
+    if (day) {
+      const dayEl = document.createElement('span');
+      dayEl.className = 'practice-day';
+      dayEl.innerHTML = '<span class="practice-day-label">Day</span>';
+      const num = document.createElement('span');
+      num.className = 'practice-day-num';
+      num.textContent = String(day);
+      dayEl.appendChild(num);
+      dayEl.title = `On the stand since ${started}`;
+      head.appendChild(dayEl);
+    } else if (tag && !step) {
+      const tagEl = document.createElement('span');
+      tagEl.className = 'setlist-tag';
+      tagEl.textContent = tag;
+      head.appendChild(tagEl);
+    }
+    li.appendChild(head);
+
+    // Four steps, with the ones reached filled in and only the current one named
+    if (step) {
+      const track = document.createElement('div');
+      track.className = 'practice-track';
+      track.setAttribute('role', 'img');
+      track.setAttribute('aria-label', `Step ${step} of ${PRACTICE_STEPS.length}: ${PRACTICE_STEPS[step - 1]}`);
+      PRACTICE_STEPS.forEach((name, i) => {
+        const seg = document.createElement('span');
+        seg.className = 'practice-seg' + (i < step ? ' is-done' : '') + (i === step - 1 ? ' is-now' : '');
+        seg.title = name;
+        track.appendChild(seg);
+      });
+      li.appendChild(track);
+
+      const label = document.createElement('p');
+      label.className = 'practice-step';
+      label.setAttribute('aria-hidden', 'true');
+      label.textContent = `Step ${step} of ${PRACTICE_STEPS.length} \u00B7 ${PRACTICE_STEPS[step - 1]}`;
+      li.appendChild(label);
+    }
+    return li;
   }
 
   function renderSetlist(data) {
     const practicing = Array.isArray(data.practicing) ? data.practicing : [];
     fillSetlist(practiceList, practicing
-      .map((p) => ({ title: tidy(p.title, 90), sub: tidy(p.composer, 70), tag: tidy(p.stage, 24), link: p.link }))
-      .filter((row) => row.title));
+      .map((p) => {
+        const step = Math.round(Number(p.step));
+        return {
+          title: tidy(p.title, 90),
+          sub: tidy(p.composer, 70),
+          forWhom: tidy(p.for, 40),
+          started: tidy(p.started, 10),
+          step: step >= 1 && step <= PRACTICE_STEPS.length ? step : 0,
+          tag: tidy(p.stage, 24),
+          link: p.link
+        };
+      })
+      .filter((row) => row.title), practiceRow);
 
     // Newest request first: the file is added to at the end
     const requests = (Array.isArray(data.requests) ? data.requests : []).slice().reverse();

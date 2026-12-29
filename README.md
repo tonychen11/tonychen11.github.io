@@ -40,7 +40,7 @@ Both live in `data/setlist.json`, so updating them is a small edit and a push.
   "requestAccessKey": "",
   "requestEmail": "tony.chen.swe@gmail.com",
   "practicing": [
-    { "title": "Who's Lovin' You", "composer": "The Jackson 5", "stage": "Practicing" }
+    { "title": "Who's Lovin' You", "composer": "The Jackson 5", "for": "Noah", "started": "2026-12-21", "step": 2 }
   ],
   "requests": [
     { "song": "River Flows in You", "artist": "Yiruma", "from": "Sam", "status": "queued" }
@@ -48,7 +48,7 @@ Both live in `data/setlist.json`, so updating them is a small edit and a push.
 }
 ```
 
-- `practicing`: what shows under **B · Rehearsal**. `stage` is free text (for example Sight-reading, Learning, Polishing, Performance ready). An optional `link` (https only) makes the title clickable.
+- `practicing`: what shows under **B · Rehearsal**. `step` is how far along the piece is: 1 Learning the notes, 2 Hands together, 3 Up to tempo, 4 Ready to record. `started` (YYYY-MM-DD) drives the day count. `for` names who it is being learned for. All three are optional, as is a `link` (https only) that makes the title clickable. Without `step`, a free-text `stage` shows as a tag instead.
 - `requests`: what shows under **C · Coda**. `status` is `queued`, `learning` or `played`; add a `link` to the video once it is played.
 
 To publish a request without editing the file by hand:
