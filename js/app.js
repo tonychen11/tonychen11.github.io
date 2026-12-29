@@ -1868,6 +1868,28 @@
     setTimeout(done, 1800); // in case the animation never runs (a hidden tab, say)
   }
 
+  // Visit counts: the counting script (loaded at the end of index.html) records one visit per
+  // page load by itself. Opening a section is recorded as an event beside that, so the
+  // dashboard shows which sections people look at. If the script is blocked or still loading,
+  // nothing happens: the site never depends on it.
+  // Adding ?stats to the address shows the counts in a corner of the page (see the end of
+  // this file). Those look-ins are not counted as visits themselves.
+  const STATS_SITE = 'https://tonychen.goatcounter.com';
+  const statsMode = new URLSearchParams(window.location.search).has('stats');
+  if (statsMode) window.goatcounter = { no_onload: true };
+
+  function countSectionVisit(sectionId) {
+    if (statsMode) return;
+    const meta = SECTION_META[sectionId];
+    const send = () => {
+      const gc = window.goatcounter;
+      if (!gc || typeof gc.count !== 'function') return false;
+      gc.count({ path: `section-${sectionId}`, title: meta ? meta.title : sectionId, event: true });
+      return true;
+    };
+    if (!send()) setTimeout(send, 2500); // a deep link can open a section before the script arrives
+  }
+
   function showSection(sectionId, opts = {}) {
     const sec = SECTION_META[sectionId];
     if (!sec || !diveBody) return;
@@ -1883,6 +1905,7 @@
       turnPageAway(order.indexOf(sectionId) > order.indexOf(currentSectionId));
     }
     if (currentSectionId === 'coda' && sectionId !== 'coda') clearRequestStatus();
+    if (currentSectionId !== sectionId) countSectionVisit(sectionId);
     currentSectionId = sectionId;
     if (opts.burst !== false && !(reducedMotion && reducedMotion.matches)) {
       triggerDiveNoteBurst(opts.originEl || null);
@@ -3123,6 +3146,53 @@
           openEmail();
           say("The request service didn't accept it, so your email app should open with it filled in instead.", true);
         });
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Visit counts, shown only when the address ends in ?stats
+     ------------------------------------------------------------------------ */
+  if (statsMode) {
+    const panel = document.createElement('aside');
+    panel.className = 'stats-panel';
+    panel.setAttribute('aria-label', 'Visit counts');
+    const heading = document.createElement('p');
+    heading.className = 'stats-heading';
+    heading.textContent = 'Audience';
+    const total = document.createElement('p');
+    total.className = 'stats-total';
+    total.textContent = '\u2026';
+    const list = document.createElement('ul');
+    list.className = 'stats-list';
+    const more = document.createElement('a');
+    more.className = 'stats-link';
+    more.href = STATS_SITE;
+    more.target = '_blank';
+    more.rel = 'noopener noreferrer';
+    more.textContent = 'Open dashboard';
+    panel.append(heading, total, list, more);
+    document.body.appendChild(panel);
+
+    // A path nobody has visited yet has no count to give: that reads as zero
+    const countFor = (path) => fetch(`${STATS_SITE}/counter/${encodeURIComponent(path)}.json`)
+      .then((res) => (res.ok ? res.json() : { count: '0' }))
+      .then((data) => String(data.count || '0'))
+      .catch(() => null);
+
+    countFor('TOTAL').then((count) => {
+      total.textContent = count === null ? 'Counts unavailable' : `${count} visits`;
+    });
+    Object.keys(SECTION_META).forEach((id) => {
+      const li = document.createElement('li');
+      const name = document.createElement('span');
+      name.textContent = SECTION_META[id].title;
+      const num = document.createElement('span');
+      num.textContent = '\u2026';
+      li.append(name, num);
+      list.appendChild(li);
+      countFor(`section-${id}`).then((count) => {
+        num.textContent = count === null ? '?' : count;
+      });
     });
   }
 

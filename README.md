@@ -80,6 +80,12 @@ Requests are sent through [FormSubmit](https://formsubmit.co), which is free and
 python tools/make_og_image.py
 ```
 
+## Visit counts
+
+Visits are counted with [GoatCounter](https://www.goatcounter.com/) (site code `tonychen`), which uses no cookies and stores nothing personal. The script tag is at the end of `index.html`. Each page load counts as one visit, and opening a section is recorded as an event named `section-<name>`. Visits to a local copy are not counted.
+
+Adding `?stats` to the address (https://tonychen11.github.io/?stats) shows the total and the per-section counts in a corner of the page. Loading the page that way is not counted as a visit. The counts are hidden, not secret: anyone who knows the address can see them.
+
 ## Where it lives
 
 The site is served by GitHub Pages from the `main` branch of this repository at https://tonychen11.github.io/. Pushing to `main` publishes it. The previous portfolio is archived at https://tonychen11.github.io/portfolio-2019/.

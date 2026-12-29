@@ -2129,6 +2129,56 @@ html:not(.has-tried-play) .mode-btn[data-mode="play"][aria-pressed="false"] {
   to { right: calc(var(--fold) * -1); }
 }
 
+/* Visit counts: only present when the address ends in ?stats */
+.stats-panel {
+  position: fixed;
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 40;
+  min-width: 11rem;
+  padding: 0.7rem 0.9rem 0.75rem;
+  background: var(--bg-elevated);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.stats-heading {
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-brass);
+}
+
+.stats-total {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.stats-list {
+  list-style: none;
+  margin: 0.35rem 0 0.5rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--hairline);
+}
+
+.stats-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.2rem;
+  line-height: 1.55;
+}
+
+.stats-link {
+  color: var(--accent-brass-strong);
+  text-decoration: underline;
+}
+
 /* My Fav Pieces Bar */
 .piano-console-bar {
   display: flex;
