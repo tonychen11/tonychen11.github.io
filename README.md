@@ -68,6 +68,7 @@ Requests are sent through [FormSubmit](https://formsubmit.co), which is free and
 - **Activation:** FormSubmit confirms each new site by email. After going live, send one test request from the live site and click the link if a new confirmation arrives.
 - **Slow replies:** FormSubmit delivers reliably but can take up to a minute to confirm. The form thanks the visitor after six seconds and lets the request finish in the background.
 - **Safety net:** if the service rejects a request straight away, or `requestEndpoint` is left empty, the form opens the visitor's email app with the request filled in, addressed to `requestEmail`. If a rejection arrives after the visitor has been thanked, the form puts the request back and asks them to send it again.
+- **Email (optional):** a visitor can leave an email address to be sent the finished video. It arrives with the request (replying to the notification writes back to them) and is never put in `data/setlist.json` or shown on the site.
 - **One a day:** each browser can send one request every 24 hours. This is a courtesy limit that stops casual repeat-sending; it is not security. The real safeguards are the approval step, a hidden bot-trap field, and FormSubmit's own spam filtering.
 - **Switching service:** any service that accepts an ordinary form POST works. Put its URL in `requestEndpoint`; if it needs a key in the request (Web3Forms does), put that in `requestAccessKey`.
 

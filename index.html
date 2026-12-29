@@ -146,7 +146,8 @@
             <span class="name-tile" aria-hidden="true">E</span>
             <span class="name-tile" aria-hidden="true">N</span>
           </h1>
-          <p>Senior Software Engineer &amp; Pianist in Toronto. <span id="mode-hint">Press a labeled key to dive into a note.</span></p>
+          <p>Senior Software Engineer &amp; Pianist in Toronto.</p>
+          <p class="press-hint"><svg class="ph press-hint-arrow" aria-hidden="true"><use href="#ph-arrow-left"/></svg><span id="mode-hint">Press a labeled key to dive into a note.</span></p>
           <!-- Play mode only: where the Learn a tune lesson talks to the visitor -->
           <p class="lesson-banner" id="lesson-banner" role="status">New to the piano? Press Learn a tune and follow the lights.</p>
         </div>
@@ -299,12 +300,12 @@
                 class="piano-key black-key"
                 id="key-Cs4"
                 data-note="C#4"
-                aria-label="C sharp"
-                data-display="C#"
+                aria-label="C sharp or D flat"
+                data-display="C♯/D♭"
                 data-key="w"
               >
                 <span class="key-shortcut">W</span>
-                <span class="black-key-note">C#</span>
+                <span class="black-key-note">C♯/<wbr />D♭</span>
               </button>
 
               <button
@@ -312,12 +313,12 @@
                 class="piano-key black-key"
                 id="key-Ds4"
                 data-note="D#4"
-                aria-label="E flat"
-                data-display="Eb"
+                aria-label="D sharp or E flat"
+                data-display="D♯/E♭"
                 data-key="e"
               >
                 <span class="key-shortcut">E</span>
-                <span class="black-key-note">Eb</span>
+                <span class="black-key-note">D♯/<wbr />E♭</span>
               </button>
 
               <button
@@ -325,12 +326,12 @@
                 class="piano-key black-key"
                 id="key-Fs4"
                 data-note="F#4"
-                aria-label="F sharp"
-                data-display="F#"
+                aria-label="F sharp or G flat"
+                data-display="F♯/G♭"
                 data-key="t"
               >
                 <span class="key-shortcut">T</span>
-                <span class="black-key-note">F#</span>
+                <span class="black-key-note">F♯/<wbr />G♭</span>
               </button>
 
               <button
@@ -338,12 +339,12 @@
                 class="piano-key black-key"
                 id="key-Gs4"
                 data-note="G#4"
-                aria-label="A flat"
-                data-display="Ab"
+                aria-label="G sharp or A flat"
+                data-display="G♯/A♭"
                 data-key="y"
               >
                 <span class="key-shortcut">Y</span>
-                <span class="black-key-note">Ab</span>
+                <span class="black-key-note">G♯/<wbr />A♭</span>
               </button>
 
               <button
@@ -351,12 +352,12 @@
                 class="piano-key black-key"
                 id="key-As4"
                 data-note="A#4"
-                aria-label="B flat"
-                data-display="Bb"
+                aria-label="A sharp or B flat"
+                data-display="A♯/B♭"
                 data-key="u"
               >
                 <span class="key-shortcut">U</span>
-                <span class="black-key-note">Bb</span>
+                <span class="black-key-note">A♯/<wbr />B♭</span>
               </button>
             </div>
           </div>
@@ -379,7 +380,7 @@
               <svg class="ph" aria-hidden="true"><use href="#ph-graduation-cap"/></svg><span>Learn a tune</span>
             </button>
             <p class="console-hint kbd-only">
-              Play on keyboard: <strong>A W S E D F T G Y H U J K</strong>
+              Play on keyboard: <kbd>A</kbd> <kbd>W</kbd> <kbd>S</kbd> <kbd>E</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>T</kbd> <kbd>G</kbd> <kbd>Y</kbd> <kbd>H</kbd> <kbd>U</kbd> <kbd>J</kbd> <kbd>K</kbd>
             </p>
           </div>
         </div>
@@ -612,6 +613,11 @@
                         <span class="field-label">Your name</span>
                         <input type="text" name="from" maxlength="40" autocomplete="name" placeholder="Optional" />
                       </label>
+                      <label class="field">
+                        <span class="field-label">Your email</span>
+                        <input type="email" name="email" maxlength="120" autocomplete="email" inputmode="email" placeholder="Optional" aria-describedby="request-email-note" />
+                      </label>
+                      <p class="field-note" id="request-email-note">Add your email to get the video. It's never shown on the site.</p>
                       <!-- Left empty by people, filled in by bots -->
                       <input type="text" name="confirm_request" class="field-trap" tabindex="-1" autocomplete="off" aria-hidden="true" />
                       <div class="request-actions">

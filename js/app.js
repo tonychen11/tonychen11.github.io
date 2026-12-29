@@ -412,8 +412,8 @@
   };
 
   const CLEAN_NOTE_LABEL = {
-    'C4': 'C', 'C#4': 'C#', 'D4': 'D', 'D#4': 'Eb', 'E4': 'E', 'F4': 'F',
-    'F#4': 'F#', 'G4': 'G', 'G#4': 'Ab', 'A4': 'A', 'A#4': 'Bb', 'B4': 'B', 'C5': 'C'
+    'C4': 'C', 'C#4': 'C♯/D♭', 'D4': 'D', 'D#4': 'D♯/E♭', 'E4': 'E', 'F4': 'F',
+    'F#4': 'F♯/G♭', 'G4': 'G', 'G#4': 'G♯/A♭', 'A4': 'A', 'A#4': 'A♯/B♭', 'B4': 'B', 'C5': 'C'
   };
 
   const STRING_INDEX = {
@@ -2158,7 +2158,22 @@
       activeSongKey = null;
       piano.activeSongSession = null;
       resetPlaybackUi();
+      if (p.key === 'score') loopScoreSoon();
     }
+  }
+
+  // A section's piece comes round again after a breath of silence, for as long as the
+  // section stays open. Pausing, leaving, muting or watching the clip all break the loop,
+  // and a tab that is not being looked at does not go on playing to nobody.
+  const SCORE_LOOP_REST_MS = 2000;
+
+  function loopScoreSoon() {
+    const sectionId = currentSectionId;
+    songUiTimers.push(setTimeout(() => {
+      if (!isDived() || currentSectionId !== sectionId || player) return;
+      if (piano.muted || clipIsOpen() || document.hidden) return;
+      playScore(true);
+    }, SCORE_LOOP_REST_MS));
   }
 
   // steps: [{ sec, freq, vel, opts }]; cues: [{ at, run }]; both in seconds from the start
@@ -2710,8 +2725,14 @@
   const modeHint = document.getElementById('mode-hint');
   const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
 
+  if (prefs.get('tried-play') === '1') rootHtml.classList.add('has-tried-play');
+
   function setMode(mode) {
     freePlayLocked = mode === 'play';
+    if (freePlayLocked && !rootHtml.classList.contains('has-tried-play')) {
+      rootHtml.classList.add('has-tried-play');
+      prefs.set('tried-play', '1');
+    }
     rootHtml.classList.toggle('is-play-mode', freePlayLocked);
     modeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
     if (lesson && !freePlayLocked) endLesson();
@@ -2885,6 +2906,8 @@
       const song = tidy(songInput.value, 80);
       const artist = tidy(requestForm.elements.artist.value, 60);
       const from = tidy(requestForm.elements.from.value, 40);
+      const emailInput = requestForm.elements.email;
+      const email = tidy(emailInput.value, 120);
 
       if (!song) {
         songInput.setAttribute('aria-invalid', 'true');
@@ -2893,6 +2916,15 @@
         return;
       }
       songInput.removeAttribute('aria-invalid');
+
+      // The email is optional, but one that is given has to look like an address
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        emailInput.setAttribute('aria-invalid', 'true');
+        emailInput.focus();
+        say("That email doesn't look right. Fix it, or leave it empty.", true);
+        return;
+      }
+      emailInput.removeAttribute('aria-invalid');
 
       // A filled trap field means a bot: accept it quietly and send nothing
       if (requestForm.elements.confirm_request.value) {
@@ -2909,7 +2941,7 @@
       // Safety net: hand the request to the visitor's email app, addressed to Tony
       const openEmail = () => {
         const subject = `Song request: ${song}`;
-        const body = [`Song: ${song}`, artist ? `Artist: ${artist}` : '', from ? `From: ${from}` : ''].filter(Boolean).join('\n');
+        const body = [`Song: ${song}`, artist ? `Artist: ${artist}` : '', from ? `From: ${from}` : '', email ? `Email: ${email}` : ''].filter(Boolean).join('\n');
         window.location.href = `mailto:${requestInbox.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
       };
 
@@ -2932,6 +2964,8 @@
         _subject: `Song request: ${song}`,
         _template: 'table'
       });
+      // Named "email" so that replying to the notification writes straight back to the visitor
+      if (email) fields.set('email', email);
       if (requestInbox.accessKey) fields.set('access_key', requestInbox.accessKey);
 
       const chime = () => {
@@ -2974,6 +3008,7 @@
             requestForm.elements.song.value = song;
             requestForm.elements.artist.value = artist;
             requestForm.elements.from.value = from;
+            requestForm.elements.email.value = email;
             say("Sorry, that request didn't reach me after all. I've put it back in the form: please press Send request again.", true);
             return;
           }

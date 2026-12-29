@@ -686,6 +686,24 @@ img {
   margin-top: 0.8rem;
 }
 
+/* The second line says what to do, with an arrow nodding down at the keys */
+.stage-intro .press-hint {
+  margin-top: 0.3rem;
+  font-size: 0.86rem;
+  color: var(--accent-brass-strong);
+}
+
+.press-hint-arrow {
+  margin-right: 0.4rem;
+  transform: rotate(-90deg);
+  animation: pressHintNod 1.8s ease-in-out infinite;
+}
+
+@keyframes pressHintNod {
+  0%, 100% { transform: rotate(-90deg) translateX(0.12em); }
+  50% { transform: rotate(-90deg) translateX(-0.2em); }
+}
+
 /* ==========================================================================
    Note Dive Room: Concert Music Stand Top Over Engraved Sheet-Music Score
    ========================================================================== */
@@ -1071,8 +1089,10 @@ img {
 }
 
 .meta-pill-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   color: var(--accent-brass);
   text-transform: uppercase;
   white-space: nowrap;
@@ -1187,10 +1207,16 @@ a.setlist-title:hover {
   max-width: 26rem;
 }
 
-/* Song takes the full width; artist and name share the next row to keep the page short */
-.request-form .field:first-of-type,
-.request-actions {
+/* Song and artist share a row, name and email the next, to keep the page short */
+.request-actions,
+.field-note {
   grid-column: 1 / -1;
+}
+
+.field-note {
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: var(--text-muted);
 }
 
 .field {
@@ -1567,8 +1593,19 @@ a.setlist-title:hover {
 }
 
 .mode-btn[aria-pressed="true"] {
-  background: rgba(214, 170, 102, 0.28);
-  color: #ffe2b3;
+  background: rgba(214, 170, 102, 0.42);
+  color: #fff0d2;
+  box-shadow: 0 0 0 1px rgba(236, 198, 134, 0.55) inset;
+}
+
+/* Until a visitor has tried Play, it catches the eye with a soft glow every few seconds */
+html:not(.has-tried-play) .mode-btn[data-mode="play"][aria-pressed="false"] {
+  animation: playCue 5.5s ease-in-out 2.5s infinite;
+}
+
+@keyframes playCue {
+  0%, 72%, 100% { box-shadow: 0 0 0 0 rgba(236, 198, 134, 0); color: rgba(238, 224, 198, 0.66); }
+  84% { box-shadow: 0 0 0 1px rgba(236, 198, 134, 0.7) inset, 0 0 12px 2px rgba(236, 198, 134, 0.55); color: #fff0d2; }
 }
 
 /* The laptop-key letters (A S D F...) only matter when playing, so they show in Play mode only.
@@ -1793,16 +1830,24 @@ a.setlist-title:hover {
     0 0 20px rgba(212, 162, 89, 0.36) inset;
 }
 
+/* Drawn as a little key cap, so it reads as "press this key on your keyboard" */
 .key-shortcut {
+  box-sizing: border-box;
+  width: 1.5rem;
+  height: 1.5rem;
+  line-height: 1.32rem;
+  text-align: center;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
-  font-weight: 500;
-  color: #7b6f60;
-  border: 1px solid rgba(60, 48, 34, 0.17);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #4a4034;
+  border: 1px solid rgba(60, 48, 34, 0.42);
+  border-bottom-width: 2px;
   border-radius: 4px;
-  padding: 0.06rem 0.32rem;
+  padding: 0;
   margin-bottom: 0.3rem;
-  background: rgba(255, 255, 255, 0.55);
+  background: linear-gradient(180deg, #ffffff 0%, #ece3d3 100%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
 }
 
 .key-section-label {
@@ -1884,17 +1929,24 @@ a.setlist-title:hover {
 }
 
 .black-key .key-shortcut {
-  color: rgba(235, 216, 185, 0.72);
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 240, 215, 0.14);
+  width: 1.3rem;
+  height: 1.3rem;
+  line-height: 1.12rem;
+  color: #f3e3c4;
+  background: linear-gradient(180deg, #4a423a 0%, #2c2620 100%);
+  border-color: rgba(255, 240, 215, 0.45);
   margin-bottom: 0.22rem;
-  font-size: 0.58rem;
+  font-size: 0.62rem;
 }
 
+/* Both names of the key (C♯/D♭); on a narrow key the flat drops to a second line */
 .black-key-note {
-  font-family: var(--font-mono);
-  font-size: 0.58rem;
-  color: rgba(214, 178, 120, 0.8);
+  font-family: var(--font-sans);
+  font-size: 0.6rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  color: rgba(214, 178, 120, 0.85);
 }
 
 /* Turning the page. The new page is already on the stand; a copy of the old one sits on top
@@ -2060,9 +2112,23 @@ a.setlist-title:hover {
   color: rgba(235, 222, 202, 0.58);
 }
 
-.console-hint strong {
-  color: #dfc08e;
-  font-weight: 500;
+/* The same little key caps as on the piano keys */
+.console-hint kbd {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 1.3rem;
+  height: 1.3rem;
+  line-height: 1.12rem;
+  margin-left: 0.12rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #f3e3c4;
+  background: linear-gradient(180deg, #4a423a 0%, #2c2620 100%);
+  border: 1px solid rgba(255, 240, 215, 0.45);
+  border-bottom-width: 2px;
+  border-radius: 4px;
 }
 
 @media (max-width: 820px) {
