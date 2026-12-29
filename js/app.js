@@ -3174,7 +3174,8 @@
     document.body.appendChild(panel);
 
     // A path nobody has visited yet has no count to give: that reads as zero
-    const countFor = (path) => fetch(`${STATS_SITE}/counter/${encodeURIComponent(path)}.json`)
+    // The counter lets browsers keep its answer for hours; ask for a fresh one every time
+    const countFor = (path) => fetch(`${STATS_SITE}/counter/${encodeURIComponent(path)}.json`, { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : { count: '0' }))
       .then((data) => String(data.count || '0'))
       .catch(() => null);
