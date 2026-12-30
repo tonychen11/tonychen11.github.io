@@ -3176,8 +3176,11 @@
     document.body.appendChild(panel);
 
     // A path nobody has visited yet has no count to give: that reads as zero
-    // The counter lets browsers keep its answer for hours; ask for a fresh one every time
-    const countFor = (path) => fetch(`${STATS_SITE}/counter/${encodeURIComponent(path)}.json`, { cache: 'no-store' })
+    // The counting service keeps each answer for up to four hours, per exact address asked for.
+    // Asking for "everything up to" a different far-off date each time gives the same count
+    // under a new address, so the answer is worked out afresh. Only this owner's panel does it.
+    const farOff = new Date(Date.now() + (400 + Math.floor(Math.random() * 3600)) * 86400000).toISOString().slice(0, 10);
+    const countFor = (path) => fetch(`${STATS_SITE}/counter/${encodeURIComponent(path)}.json?end=${farOff}`, { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : { count: '0' }))
       .then((data) => String(data.count || '0'))
       .catch(() => null);
