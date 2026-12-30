@@ -151,6 +151,17 @@ button {
   color: inherit;
 }
 
+/* Phones flash their own translucent blue box over anything tapped. That is switched off;
+   a control dims for the moment it is held instead (piano keys have their own pressed look). */
+a,
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(a, button):not(.piano-key):active {
+  opacity: 0.72;
+}
+
 img {
   max-width: 100%;
   display: block;
